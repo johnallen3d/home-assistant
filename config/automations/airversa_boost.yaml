@@ -1,0 +1,122 @@
+# Airversa Boost
+# Boosts the Airversa AP2 1120 air purifier during cooking or sustained
+# living-room PM2.5 spikes, then returns it to automatic mode once air clears.
+#
+# Boost triggers:
+# - input_boolean.cooking_mode turns on
+# - sensor.alpstuga_air_quality_monitor_pm2_5 stays > 35 µg/m³ for 2 minutes
+#
+# Recovery triggers (only when purifier is on and in manual mode):
+# - input_boolean.cooking_mode turns off while PM2.5 is < 15 µg/m³ (or unavailable)
+# - sensor.alpstuga_air_quality_monitor_pm2_5 stays < 15 µg/m³ for 5 minutes
+#   while input_boolean.cooking_mode is off
+
+id: '1796331467672'
+alias: "Airversa Boost"
+description: >-
+  Boost Airversa AP2 1120 to manual 80% during cooking or sustained PM2.5 > 35 µg/m³,
+  and return to automatic mode once cooking is off and PM2.5 is below 15 µg/m³.
+mode: queued
+
+triggers:
+  - trigger: state
+    entity_id: input_boolean.cooking_mode
+    from: "off"
+    to: "on"
+    id: boost_cooking
+  - trigger: numeric_state
+    entity_id: sensor.alpstuga_air_quality_monitor_pm2_5
+    above: 35
+    for:
+      minutes: 2
+    id: boost_pm25
+  - trigger: state
+    entity_id: input_boolean.cooking_mode
+    from: "on"
+    to: "off"
+    id: recover_cooking
+  - trigger: numeric_state
+    entity_id: sensor.alpstuga_air_quality_monitor_pm2_5
+    below: 15
+    for:
+      minutes: 5
+    id: recover_pm25
+
+conditions: []
+
+actions:
+  - choose:
+      # Boost: cooking started, or sustained PM2.5 spike (> 35 µg/m³ for 2 min)
+      - conditions:
+          - condition: trigger
+            id:
+              - boost_cooking
+              - boost_pm25
+        sequence:
+          - if:
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: fan.airversa_ap2_1120_airpurifier
+                    state: "on"
+            then:
+              - action: fan.turn_on
+                target:
+                  entity_id: fan.airversa_ap2_1120_airpurifier
+          - if:
+              - condition: state
+                entity_id: switch.airversa_ap2_1120_sleep_mode
+                state: "on"
+            then:
+              - action: switch.turn_off
+                target:
+                  entity_id: switch.airversa_ap2_1120_sleep_mode
+          - if:
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: select.airversa_ap2_1120_air_purifier_mode
+                    state: manual
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: select.airversa_ap2_1120_air_purifier_mode
+                data:
+                  option: manual
+          - action: fan.set_percentage
+            target:
+              entity_id: fan.airversa_ap2_1120_airpurifier
+            data:
+              percentage: 80
+
+      # Recovery: return to automatic mode once cooking is off and PM2.5 is clear
+      - conditions:
+          - condition: state
+            entity_id: fan.airversa_ap2_1120_airpurifier
+            state: "on"
+          - condition: state
+            entity_id: select.airversa_ap2_1120_air_purifier_mode
+            state: manual
+          - condition: or
+            conditions:
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: recover_cooking
+                  - condition: template
+                    value_template: >-
+                      {% set pm25 = states('sensor.alpstuga_air_quality_monitor_pm2_5') %}
+                      {{ not is_number(pm25) or pm25 | float < 15 }}
+              - condition: and
+                conditions:
+                  - condition: trigger
+                    id: recover_pm25
+                  - condition: state
+                    entity_id: input_boolean.cooking_mode
+                    state: "off"
+        sequence:
+          - action: select.select_option
+            target:
+              entity_id: select.airversa_ap2_1120_air_purifier_mode
+            data:
+              option: automatic
