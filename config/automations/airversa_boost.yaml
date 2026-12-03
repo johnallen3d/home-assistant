@@ -1,6 +1,7 @@
 # Airversa Boost
 # Boosts the Airversa AP2 1120 air purifier during cooking or sustained
-# living-room PM2.5 spikes, then returns it to automatic mode once air clears.
+# living-room PM2.5 spikes, then returns it to automatic mode (or quiet/sleep
+# mode if TV mode or lights-out mode is active) once air clears.
 #
 # Boost triggers:
 # - input_boolean.cooking_mode turns on
@@ -15,7 +16,8 @@ id: '1796331467672'
 alias: "Airversa Boost"
 description: >-
   Boost Airversa AP2 1120 to manual 80% during cooking or sustained PM2.5 > 35 µg/m³,
-  and return to automatic mode once cooking is off and PM2.5 is below 15 µg/m³.
+  and return to automatic mode (or sleep mode if TV/lights-out is active) once
+  cooking is off and PM2.5 is below 15 µg/m³.
 mode: queued
 
 triggers:
@@ -89,7 +91,8 @@ actions:
             data:
               percentage: 80
 
-      # Recovery: return to automatic mode once cooking is off and PM2.5 is clear
+      # Recovery: return to automatic mode (or sleep mode if TV/lights-out is active)
+      # once cooking is off and PM2.5 is clear
       - conditions:
           - condition: state
             entity_id: fan.airversa_ap2_1120_airpurifier
@@ -120,3 +123,16 @@ actions:
               entity_id: select.airversa_ap2_1120_air_purifier_mode
             data:
               option: automatic
+          - if:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity_id: input_boolean.tv_mode
+                    state: "on"
+                  - condition: state
+                    entity_id: input_boolean.lights_out_mode
+                    state: "on"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.airversa_ap2_1120_sleep_mode

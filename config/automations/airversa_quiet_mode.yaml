@@ -1,0 +1,98 @@
+# Airversa Quiet Mode
+# Keeps the Airversa AP2 1120 air purifier quiet (sleep mode) during TV mode
+# or lights-out mode, and returns it to automatic mode once both end.
+#
+# Enter quiet mode triggers:
+# - input_boolean.tv_mode turns on
+# - input_boolean.lights_out_mode turns on
+#
+# Exit quiet mode triggers (only when both tv_mode and lights_out_mode are off):
+# - input_boolean.tv_mode turns off
+# - input_boolean.lights_out_mode turns off
+#
+# Guarded so it only acts when the purifier is on and no cooking/PM2.5 boost
+# condition is active (cooking_mode is off and PM2.5 < 35 µg/m³ or unavailable).
+
+id: '1796331950000'
+alias: "Airversa Quiet Mode"
+description: >-
+  Enable Airversa AP2 1120 sleep mode when TV mode or lights-out mode turns on
+  (unless cooking or PM2.5 >= 35 µg/m³), and exit sleep mode back to automatic
+  once both TV mode and lights-out mode are off.
+mode: queued
+
+triggers:
+  - trigger: state
+    entity_id:
+      - input_boolean.tv_mode
+      - input_boolean.lights_out_mode
+    from: "off"
+    to: "on"
+    id: enter_quiet
+  - trigger: state
+    entity_id:
+      - input_boolean.tv_mode
+      - input_boolean.lights_out_mode
+    from: "on"
+    to: "off"
+    id: exit_quiet
+
+conditions:
+  - condition: state
+    entity_id: fan.airversa_ap2_1120_airpurifier
+    state: "on"
+  - condition: state
+    entity_id: input_boolean.cooking_mode
+    state: "off"
+  - condition: template
+    value_template: >-
+      {% set pm25 = states('sensor.alpstuga_air_quality_monitor_pm2_5') %}
+      {{ not is_number(pm25) or pm25 | float < 35 }}
+
+actions:
+  - choose:
+      # Enter quiet mode when TV or lights-out turns on
+      - conditions:
+          - condition: trigger
+            id: enter_quiet
+        sequence:
+          - if:
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: switch.airversa_ap2_1120_sleep_mode
+                    state: "on"
+            then:
+              - action: switch.turn_on
+                target:
+                  entity_id: switch.airversa_ap2_1120_sleep_mode
+
+      # Exit quiet mode once both TV and lights-out are off
+      - conditions:
+          - condition: trigger
+            id: exit_quiet
+          - condition: state
+            entity_id: input_boolean.tv_mode
+            state: "off"
+          - condition: state
+            entity_id: input_boolean.lights_out_mode
+            state: "off"
+          - condition: state
+            entity_id: switch.airversa_ap2_1120_sleep_mode
+            state: "on"
+        sequence:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.airversa_ap2_1120_sleep_mode
+          - if:
+              - condition: not
+                conditions:
+                  - condition: state
+                    entity_id: select.airversa_ap2_1120_air_purifier_mode
+                    state: automatic
+            then:
+              - action: select.select_option
+                target:
+                  entity_id: select.airversa_ap2_1120_air_purifier_mode
+                data:
+                  option: automatic
