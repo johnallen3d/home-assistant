@@ -151,11 +151,6 @@ input_datetime:
     has_time: true
     icon: mdi:weather-sunset-down
     initial: "23:00:00"
-  airversa_last_purge:
-    name: Airversa Last Purge
-    has_date: true
-    has_time: true
-    icon: mdi:air-purifier
 
 # Matter Server Health Monitoring
 # Counts Matter nodes that are genuinely stuck — failed subscription with
