@@ -2,6 +2,10 @@
 # Loads default set of integrations. Do not remove.
 default_config:
 
+# Fire system_log_event on warnings/errors for log-driven watchdogs (e.g. Apple TV)
+system_log:
+  fire_event: true
+
 # Load frontend themes from the themes folder
 frontend:
   themes: !include_dir_merge_named themes

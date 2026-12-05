@@ -1,0 +1,82 @@
+id: "1796500140000"
+alias: "Living Room Apple TV Watchdog"
+description: >-
+  Reloads the Living Room Apple TV config entry (01M4P1NEVCW8ET8Q1072H2JXXK)
+  when pyatv/apple_tv logs a Companion _hidC error (or lock_down fails on
+  media_player.turn_off), when media_player.living_room_appletv stays
+  unavailable/unknown for 5 minutes, or daily at 04:30 while inactive so a
+  half-open Companion socket never leaves state stuck in off.
+triggers:
+  - trigger: event
+    event_type: system_log_event
+    id: log_error
+  - trigger: state
+    entity_id: media_player.living_room_appletv
+    to:
+      - unavailable
+      - unknown
+    for:
+      minutes: 5
+    id: unavailable
+  - trigger: time
+    at: "04:30:00"
+    id: daily_reload
+conditions:
+  - condition: or
+    conditions:
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: log_error
+          - condition: template
+            value_template: >-
+              {% set data = trigger.event.data | default({}) %}
+              {% set name = (data.name | default('')) | string %}
+              {% set raw_msg = data.message | default([]) %}
+              {% set msg = raw_msg | join(' ') if raw_msg is iterable and raw_msg is not string else raw_msg | string %}
+              {% set exc = (data.exception | default('')) | string %}
+              {% set combined = msg ~ ' ' ~ exc %}
+              {{
+                'living_room_apple_tv_watchdog' not in name
+                and (
+                  (
+                    'Command _hidC failed' in combined
+                    and (
+                      'pyatv' in combined
+                      or 'apple_tv' in combined
+                      or 'pyatv' in name
+                      or 'apple_tv' in name
+                      or name == 'homeassistant.components.script.lock_down'
+                    )
+                  )
+                  or (
+                    name == 'homeassistant.components.script.lock_down'
+                    and (
+                      'apple_tv' in combined
+                      or 'pyatv' in combined
+                      or 'media_player.turn_off' in combined
+                    )
+                  )
+                )
+              }}
+      - condition: trigger
+        id: unavailable
+      - condition: and
+        conditions:
+          - condition: trigger
+            id: daily_reload
+          - condition: template
+            value_template: >-
+              {{ states('media_player.living_room_appletv') in ['off', 'standby', 'unavailable', 'unknown'] }}
+actions:
+  - if:
+      - condition: trigger
+        id: log_error
+    then:
+      - delay:
+          seconds: 10
+  - action: homeassistant.reload_config_entry
+    data:
+      entry_id: "01M4P1NEVCW8ET8Q1072H2JXXK"
+mode: single
+max_exceeded: silent
