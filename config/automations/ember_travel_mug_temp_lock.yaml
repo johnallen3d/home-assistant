@@ -1,0 +1,38 @@
+# Ember Travel Mug Temperature Lock
+# Keeps the Ember Travel Mug's temperature (touch) lock engaged. The lock is lost
+# when the mug is powered off and on, and sometimes comes unlocked on its own.
+#
+# Triggers:
+# - The lock switch reads "off" for 10 seconds (including right after the mug
+#   reconnects as unlocked following a power cycle)
+# - Every 5 minutes as a backstop
+#
+# The lock switch comes from a local patch to the hass_ember_mug custom
+# component (Fizzy #1788); a HACS update overwrites it until it's upstreamed.
+# To unlock the mug on purpose, disable this automation first.
+
+id: '1796666989008'
+alias: "Ember Travel Mug Temperature Lock"
+description: >-
+  Re-engage the Ember Travel Mug temperature lock whenever it reads unlocked
+  (for example after a power cycle), checking every 5 minutes as a backstop.
+mode: single
+
+triggers:
+  - trigger: state
+    entity_id: switch.kitchen_ember_travel_mug_temperature_lock
+    to: "off"
+    for:
+      seconds: 10
+  - trigger: time_pattern
+    minutes: "/5"
+
+conditions:
+  - condition: state
+    entity_id: switch.kitchen_ember_travel_mug_temperature_lock
+    state: "off"
+
+actions:
+  - action: switch.turn_on
+    target:
+      entity_id: switch.kitchen_ember_travel_mug_temperature_lock
