@@ -10,14 +10,14 @@
 # - input_boolean.tv_mode turns off
 # - input_boolean.lights_out_mode turns off
 #
-# Guarded so it only acts when the purifier is on and no cooking/PM2.5 boost
-# condition is active (cooking_mode is off and PM2.5 < 35 µg/m³ or unavailable).
+# Guarded so it only acts when the purifier is on and no PM2.5 boost
+# condition is active (PM2.5 < 35 µg/m³ or unavailable).
 
 id: '1796331950000'
 alias: "Airversa Quiet Mode"
 description: >-
   Enable Airversa AP2 1120 sleep mode when TV mode or lights-out mode turns on
-  (unless cooking or PM2.5 >= 35 µg/m³), and exit sleep mode back to automatic
+  (unless PM2.5 >= 35 µg/m³), and exit sleep mode back to automatic
   once both TV mode and lights-out mode are off.
 mode: queued
 
@@ -41,9 +41,6 @@ conditions:
   - condition: state
     entity_id: fan.airversa_ap2_1120_airpurifier
     state: "on"
-  - condition: state
-    entity_id: input_boolean.cooking_mode
-    state: "off"
   - condition: template
     value_template: >-
       {% set pm25 = states('sensor.alpstuga_air_quality_monitor_pm2_5') %}
