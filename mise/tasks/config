@@ -33,7 +33,9 @@ case "$usage_command" in
         scp scripts.yaml "$HA_SERVER:$HA_CONFIG_PATH/scripts.yaml"
         echo "✅ Scripts uploaded"
         echo "🔄 Reloading scripts..."
-        ssh "$HA_SERVER" "ha core reload-scripts" || true
+        curl -fsS -X POST -o /dev/null \
+            -H "Authorization: Bearer $HOME_ASSISTANT_API_KEY" \
+            "http://${HA_SERVER#*@}:8123/api/services/script/reload"
         echo "✅ Scripts deployed"
         ;;
 
