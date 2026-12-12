@@ -9,13 +9,16 @@
 # (device_tracker.talker) stays stuck at "home" when Charlie leaves.
 #
 # Away waits 45 minutes on Wi-Fi disconnect to ride out iPad sleep on battery
-# and brief router blips; transitions from unknown/unavailable never trigger
-# away (Eero has brief ~2 AM cloud timeouts), while unknown/unavailable -> home
-# on talker_wifi still triggers arrival so presence recovers if Eero restores
-# the entity or reconnects after a blip. The companion app tracker remains as a
-# secondary arrival/departure trigger if Talker ever connects to Wi-Fi
-# elsewhere. The charlies_home / charlies_away scripts remain as manual
-# overrides.
+# and brief router blips. Any change of talker_wifi to home counts as arrival.
+#
+# The eero integration only creates client trackers at startup, so if HA
+# starts while Eero has no record of the Talker (it drops the record while
+# Charlie is away), talker_wifi goes missing. While it is missing, reload the
+# eero config entry every 15 minutes until it reappears.
+#
+# The companion app tracker remains as a secondary arrival/departure trigger
+# if Talker ever connects to Wi-Fi elsewhere. The charlies_home /
+# charlies_away scripts remain as manual overrides.
 
 id: '1795382623931'
 alias: "Charlie Presence Tracker"
@@ -37,9 +40,6 @@ triggers:
   - trigger: state
     entity_id: device_tracker.talker_wifi
     to: "not_home"
-    not_from:
-      - unknown
-      - unavailable
     for:
       minutes: 45
     id: departed
@@ -52,6 +52,12 @@ triggers:
     for:
       minutes: 10
     id: departed
+  - trigger: homeassistant
+    event: start
+    id: check_tracker
+  - trigger: time_pattern
+    minutes: "/15"
+    id: check_tracker
 
 conditions: []
 
@@ -77,3 +83,25 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.charlie_presence
+      - conditions:
+          - condition: trigger
+            id: check_tracker
+          - condition: template
+            value_template: "{{ states.device_tracker.talker_wifi is none }}"
+        sequence:
+          - action: homeassistant.reload_config_entry
+            data:
+              entry_id: 01KDP4ENZC5EVQE3JBVB07435Z
+          - delay:
+              seconds: 30
+          - if:
+              - condition: state
+                entity_id: device_tracker.talker_wifi
+                state: "home"
+              - condition: state
+                entity_id: input_boolean.charlie_presence
+                state: "off"
+            then:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.charlie_presence
