@@ -9,10 +9,13 @@
 # (device_tracker.talker) stays stuck at "home" when Charlie leaves.
 #
 # Away waits 45 minutes on Wi-Fi disconnect to ride out iPad sleep on battery
-# and brief router blips; unknown/unavailable never count as away (Eero has
-# brief ~2 AM cloud timeouts). The companion app tracker remains as a secondary
-# arrival/departure trigger if Talker ever connects to Wi-Fi elsewhere.
-# The charlies_home / charlies_away scripts remain as manual overrides.
+# and brief router blips; transitions from unknown/unavailable never trigger
+# away (Eero has brief ~2 AM cloud timeouts), while unknown/unavailable -> home
+# on talker_wifi still triggers arrival so presence recovers if Eero restores
+# the entity or reconnects after a blip. The companion app tracker remains as a
+# secondary arrival/departure trigger if Talker ever connects to Wi-Fi
+# elsewhere. The charlies_home / charlies_away scripts remain as manual
+# overrides.
 
 id: '1795382623931'
 alias: "Charlie Presence Tracker"
@@ -23,9 +26,6 @@ triggers:
   - trigger: state
     entity_id: device_tracker.talker_wifi
     to: "home"
-    not_from:
-      - unknown
-      - unavailable
     id: arrived
   - trigger: state
     entity_id: device_tracker.talker
@@ -37,6 +37,9 @@ triggers:
   - trigger: state
     entity_id: device_tracker.talker_wifi
     to: "not_home"
+    not_from:
+      - unknown
+      - unavailable
     for:
       minutes: 45
     id: departed
