@@ -16,6 +16,7 @@ Usage:
 import os
 import subprocess
 import sys
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -52,6 +53,23 @@ def upload_automations():
         print(f"❌ Failed to upload: {result.stderr}")
         sys.exit(1)
     print("✅ Uploaded")
+
+
+def reload_automations():
+    """Reload automations so uploaded changes take effect"""
+    print("🔄 Reloading automations...")
+    host = SERVER.split("@")[-1]
+    request = urllib.request.Request(
+        f"http://{host}:8123/api/services/automation/reload",
+        method="POST",
+        headers={"Authorization": f"Bearer {os.environ['HOME_ASSISTANT_API_KEY']}"},
+    )
+    try:
+        urllib.request.urlopen(request, timeout=30)
+    except Exception as err:
+        print(f"❌ Failed to reload automations: {err}")
+        sys.exit(1)
+    print("✅ Reloaded")
 
 
 def update_automation_from_file(local_file):
@@ -112,6 +130,7 @@ def main():
 
     if updated_count > 0:
         upload_automations()
+        reload_automations()
         print(f"✅ Successfully updated {updated_count} automation(s)")
     else:
         print("❌ No automations were updated")
