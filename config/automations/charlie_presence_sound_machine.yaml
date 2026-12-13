@@ -1,6 +1,6 @@
 id: '1766003135892'
 alias: "Charlie Departure"
-description: "Reset Charlie's room when he leaves - sound machine power cycle and lights off"
+description: "Turn off Charlie's room when he leaves - sound machine outlet and lights off"
 mode: single
 
 triggers:
@@ -12,16 +12,13 @@ triggers:
 conditions: []
 
 actions:
-  # Power cycle sound machine to reset it
+  # Turn off sound machine outlet until Charlie arrives again
   - action: switch.turn_off
     target:
       entity_id: switch.sound_machine_outlet
-  - delay:
-      seconds: 3
-  - action: switch.turn_on
-    target:
-      entity_id: switch.sound_machine_outlet
-  # Turn off Nanoleaf shapes
+  # Turn off Nanoleaf shapes and overhead light
   - action: light.turn_off
     target:
-      entity_id: light.charlie_s_shapes
+      entity_id:
+        - light.charlie_s_shapes
+        - light.charlie_s_overhead_light
