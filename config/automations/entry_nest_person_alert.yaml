@@ -1,0 +1,68 @@
+id: '1797434247730'
+alias: Entry Nest Person Alert
+description: Push Entry Nest person snapshot on alert start and clip on end with 5-minute cooldown.
+triggers:
+  - trigger: mqtt
+    topic: frigate/reviews
+    value_template: >-
+      {%- set after = value_json.get('after') or {} -%}
+      {%- set before = value_json.get('before') or {} -%}
+      {%- set after_dets = after.get('data', {}).get('detections', []) -%}
+      {%- set before_dets = before.get('data', {}).get('detections', []) -%}
+      {%- set is_new_alert = value_json.get('type') == 'new'
+        or (value_json.get('type') == 'update'
+            and (before.get('severity') != 'alert'
+                 or 'person' not in before.get('data', {}).get('objects', [])
+                 or before_dets | length == 0)) -%}
+      {{- 'match' if (is_new_alert
+        and after.get('camera') == 'entry_nest'
+        and after.get('severity') == 'alert'
+        and 'person' in after.get('data', {}).get('objects', [])
+        and after_dets | length > 0) else '' -}}
+    payload: match
+conditions: []
+actions:
+  - variables:
+      review_id: "{{ trigger.payload_json['after']['id'] }}"
+      detection_id: "{{ trigger.payload_json['after']['data']['detections'][0] }}"
+      review_url: "https://frigate.jallen7usa.com/review?id={{ trigger.payload_json['after']['id'] }}"
+      alert_started: "{{ now().timestamp() }}"
+  - action: notify.mobile_app_john_allens_iphone
+    data:
+      title: Front Door
+      message: Person detected
+      data:
+        tag: "entry-nest-{{ review_id }}"
+        group: entry-nest-person
+        image: "/api/frigate/notifications/{{ detection_id }}/snapshot.jpg"
+        url: "{{ review_url }}"
+  - wait_for_trigger:
+      - trigger: mqtt
+        topic: frigate/reviews
+        value_template: >-
+          {{- (value_json.get('after') or {}).get('id', '')
+            if value_json.get('type') == 'end' else '' -}}
+        payload: "{{ review_id }}"
+    timeout: "00:10:00"
+    continue_on_timeout: false
+  - delay:
+      seconds: 10
+  - variables:
+      clip_detection_id: >-
+        {%- set dets = wait.trigger.payload_json.get('after', {}).get('data', {}).get('detections', []) -%}
+        {{- dets[0] if dets | length > 0 else detection_id -}}
+  - action: notify.mobile_app_john_allens_iphone
+    data:
+      title: Front Door
+      message: Person detected — clip ready
+      data:
+        tag: "entry-nest-{{ review_id }}"
+        group: entry-nest-person
+        video: "/api/frigate/notifications/{{ clip_detection_id }}/clip.mp4"
+        url: "{{ review_url }}"
+        push:
+          sound: none
+  - delay:
+      seconds: "{{ [0, 300 - (now().timestamp() - alert_started)] | max | int }}"
+mode: single
+max_exceeded: silent
