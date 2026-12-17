@@ -1,6 +1,6 @@
 #!/bin/bash
 #MISE description="Home Assistant configuration management"
-#USAGE arg "<command>" help="Command to run" { choices "upload-config" "upload-scripts" "deploy-scripts" "restart" "deploy" "status" "logs" "backup" "info" "upload-blueprint" "pull-blueprints" "pull-dashboards" "deploy-dashboard" "deploy-dashboards" "list-dashboards" "list-exposed" "list-exposed-server" "list-homekit-server" }
+#USAGE arg "<command>" help="Command to run" { choices "upload-config" "upload-scripts" "deploy-scripts" "restart" "deploy" "status" "logs" "backup" "info" "upload-blueprint" "pull-blueprints" "pull-dashboards" "deploy-dashboard" "deploy-dashboards" "list-dashboards" "list-exposed" "list-exposed-server" "list-homekit-server" "deploy-custom-component" }
 #USAGE arg "[args]..." help="Additional arguments"
 set -e
 
@@ -176,6 +176,38 @@ case "$usage_command" in
     list-homekit-server)
         echo "📋 HomeKit Bridge filter config on server:"
         ssh "$HA_SERVER" "cat $HA_CONFIG_PATH/.storage/core.config_entries" | uv run python -c "import sys,json; d=json.load(sys.stdin); e=[x for x in d['data']['entries'] if x.get('domain')=='homekit' and x.get('options',{}).get('mode')=='bridge'][0]; f=e['options']['filter']; print(f'  include_domains: {f.get(\"include_domains\",[])}'); print(f'  include_entities: {f.get(\"include_entities\",[])}'); print(f'  exclude_entities: {f.get(\"exclude_entities\",[])}')"
+        ;;
+
+    deploy-custom-component)
+        # Replace /config/custom_components/<name> with the repo copy, keeping a
+        # timestamped backup of the previous version on the server.
+        NAME="${usage_args[0]}"
+        if [[ -z "$NAME" || ! -f "custom_components/$NAME/manifest.json" ]]; then
+            echo "❌ Usage: mise run config deploy-custom-component <name>"
+            echo "   (custom_components/<name>/manifest.json must exist in the repo)"
+            exit 1
+        fi
+        REMOTE_DIR="$HA_CONFIG_PATH/custom_components/$NAME"
+        BACKUP_DIR="$HA_CONFIG_PATH/custom_components_backup/$NAME-$(date +%Y%m%d%H%M%S)"
+        STAGE_DIR="$HA_CONFIG_PATH/custom_components/.$NAME.new"
+        echo "📤 Deploying custom component '$NAME'..."
+        ssh "$HA_SERVER" "rm -rf '$STAGE_DIR' && mkdir -p '$STAGE_DIR'"
+        tar --exclude=__pycache__ -C "custom_components/$NAME" -cf - . | ssh "$HA_SERVER" "tar -xf - -C '$STAGE_DIR'"
+        ssh "$HA_SERVER" "set -e
+            if [ -d '$REMOTE_DIR' ]; then
+                mkdir -p '$(dirname "$BACKUP_DIR")'
+                mv '$REMOTE_DIR' '$BACKUP_DIR'
+                echo '💾 Previous version saved to $BACKUP_DIR'
+            fi
+            mv '$STAGE_DIR' '$REMOTE_DIR'"
+        echo "🔍 Checking configuration..."
+        ssh "$HA_SERVER" "ha core check"
+        echo "🔄 Restarting Home Assistant core..."
+        ssh "$HA_SERVER" "ha core restart" || true
+        echo "⏳ Waiting 30s for restart..."
+        sleep 30
+        ssh "$HA_SERVER" "ha info | head -3"
+        echo "✅ Custom component '$NAME' deployed and Home Assistant restarted"
         ;;
 
     *)
