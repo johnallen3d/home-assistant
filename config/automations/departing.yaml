@@ -1,23 +1,12 @@
 id: '1762719083752'
 alias: Departing
-description: "Turn off lights and reset modes when leaving home, unless cleaning mode is active"
+description: "Turn off lights and reset modes when leaving home, unless cleaning or babysitter mode is active"
 triggers:
   - entity_id: person.john_allen
     zone: zone.home
     event: leave
     trigger: zone
-conditions:
-  - condition: state
-    entity_id: input_boolean.cleaning_mode
-    state: "off"
-  - condition: state
-    entity_id: input_boolean.babysitter_mode
-    state: "off"
+conditions: []
 actions:
-  - action: script.reset_all_modes
-  - action: scene.turn_on
-    metadata: {}
-    data: {}
-    target:
-      entity_id: scene.lights_out
+  - action: script.departing_home
 mode: single
