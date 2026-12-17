@@ -32,6 +32,12 @@ Common tasks:
 - Query `todo.ha_enhancements`, not internal todo tools.
 
 ## Core Rules
+0. **No box-only changes, ever.** Every change to the HA server (config, custom
+   components, integration code, files under `/config/`) must start in this repo
+   and be deployed with a `mise` task, so a dead box can be rebuilt from git.
+   Never `scp`, `cp`, or edit files directly on `root@homeassistant`. If no repo
+   file or deploy task covers the change, add them first. If you can't, stop and
+   ask John. Read-only SSH inspection is fine.
 1. **Local first.** Edit repo files with `read` + `edit`.
 2. **Do not edit managed items in HA UI.** Avoid drift.
 3. **Deploy via `mise run ...`.**
@@ -48,6 +54,7 @@ Common tasks:
 | Dashboards | `config/.storage/lovelace.*` | `mise run config deploy-dashboard <name>` |
 | Voice exposure | `config/exposed_entities.yaml` | `mise run exposure-voice` |
 | HomeKit exposure | `config/homekit_exposed.yaml` | `mise run exposure-homekit` |
+| Custom components | `config/custom_components/<name>/` (vendored upstream release) | `mise run config deploy-custom-component <name>` |
 
 Also managed in `configuration.yaml`:
 - `light:` groups
@@ -91,6 +98,9 @@ Use for:
   outage). If unavailable, compare `_hap._udp` `id=` with the config entry's pairing ID.
   Re-pair: hold power until 3 beeps, pair the Bluetooth discovery in HA, wait ~10 min, press
   `button.airversa_ap2_1120_provision_preferred_thread_credentials`. Fan speed steps are 20%.
+- Charlie presence: **never use Charlie's iPhone** (`device_tracker.charlies_iphone_2`) for
+  presence, and never propose it as a fix. John rejected it. Presence comes from the Talker
+  (`device_tracker.talker_wifi` via Eero, `device_tracker.talker` as secondary).
 
 ## Renaming Checklist
 When renaming script, scene, or entity:
