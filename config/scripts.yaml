@@ -365,6 +365,21 @@ bedroom_sunrise:
         effect: sunrise
 
 
+# Wake Up Sunrise - Guarded idempotent entry point for iOS wake-up triggers
+# No-op when input_boolean.alarm_enabled is off so repeat/midday triggers are safe.
+wake_up_sunrise:
+  alias: "Wake Up Sunrise"
+  description: "Trigger bedroom sunrise and disarm alarm when alarm is enabled"
+  icon: mdi:weather-sunset-up
+  mode: single
+  max_exceeded: silent
+  sequence:
+    - condition: state
+      entity_id: input_boolean.alarm_enabled
+      state: "on"
+    - action: script.bedroom_sunrise
+
+
 # Bedroom - dim warm at night, adaptive during day
 bedroom_lights:
   alias: "Bedroom Lights"
