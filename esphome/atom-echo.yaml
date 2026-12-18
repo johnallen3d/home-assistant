@@ -33,6 +33,11 @@ wifi:
 captive_portal:
 
 # Bluetooth Proxy
+# 4 BLE connections: 3 proxy slots for HA (Ember mugs, Airversa, Nanoleaf)
+# plus 1 dedicated ble_client slot for the QN scale below.
+esp32_ble:
+  max_connections: 4
+
 esp32_ble_tracker:
   scan_parameters:
     interval: 1100ms
@@ -41,6 +46,216 @@ esp32_ble_tracker:
 
 bluetooth_proxy:
   active: true
+  connection_slots: 3
+
+time:
+  - platform: homeassistant
+    id: ha_time
+
+# EnerPlex 31400 smart scale = Qingniu "QN-Scale" (type 1 vendor service 0xFFE0).
+# Weight is only available over GATT, so connect when it wakes and run the QN
+# handshake (per openScale QNHandler.kt and clemoyne/esp32-scale-reader):
+#   scale 0x12 (info: protocol byte, weight divisor) -> 0x13 unit config on FFE3
+#                                                      + 0x02 time on FFE4
+#   scale 0x14                                       -> 0x20 time sync on FFE3
+#   scale 0x10 (live weight, byte 5 == 1 when stable, R1/R2 resistance)
+ble_client:
+  - mac_address: A4:C1:38:E1:54:B0
+    id: qn_scale
+    auto_connect: true
+    on_connect:
+      then:
+        - lambda: |-
+            id(qn_proto) = 0;
+            id(qn_div) = 100.0f;
+            id(qn_cfg_sent) = false;
+            id(qn_time_sent) = false;
+            id(qn_armed) = true;
+            auto *c = id(qn_scale);
+            ESP_LOGI("qn", "connected; FFE0=%s FFE1=%s FFE2=%s FFE3=%s FFE4=%s FFF0=%s FFF1=%s FFF2=%s AE00=%s",
+                     YESNO(c->get_service(0xFFE0) != nullptr),
+                     YESNO(c->get_characteristic(0xFFE0, 0xFFE1) != nullptr),
+                     YESNO(c->get_characteristic(0xFFE0, 0xFFE2) != nullptr),
+                     YESNO(c->get_characteristic(0xFFE0, 0xFFE3) != nullptr),
+                     YESNO(c->get_characteristic(0xFFE0, 0xFFE4) != nullptr),
+                     YESNO(c->get_service(0xFFF0) != nullptr),
+                     YESNO(c->get_characteristic(0xFFF0, 0xFFF1) != nullptr),
+                     YESNO(c->get_characteristic(0xFFF0, 0xFFF2) != nullptr),
+                     YESNO(c->get_service(0xAE00) != nullptr));
+    on_disconnect:
+      then:
+        - logger.log:
+            level: INFO
+            tag: qn
+            format: "disconnected"
+
+globals:
+  - id: qn_proto
+    type: uint8_t
+    initial_value: "0"
+  - id: qn_div
+    type: float
+    initial_value: "100.0"
+  - id: qn_cfg_sent
+    type: bool
+    initial_value: "false"
+  - id: qn_time_sent
+    type: bool
+    initial_value: "false"
+  # true until a stable weight is published; re-armed by the next unstable frame
+  - id: qn_armed
+    type: bool
+    initial_value: "true"
+
+script:
+  - id: qn_send_config
+    then:
+      - ble_client.ble_write:
+          id: qn_scale
+          service_uuid: "FFE0"
+          characteristic_uuid: "FFE3"
+          value: !lambda |-
+            // 0x13 unit config: unit 0x02 = lb on the scale LCD (raw weight stays kg)
+            std::vector<uint8_t> v{0x13, 0x09, id(qn_proto), 0x02, 0x10, 0x00, 0x00, 0x00, 0x00};
+            uint8_t sum = 0;
+            for (size_t i = 0; i + 1 < v.size(); i++) sum += v[i];
+            v.back() = sum;
+            ESP_LOGI("qn", "tx FFE3 %s", format_hex_pretty(v).c_str());
+            return v;
+      - ble_client.ble_write:
+          id: qn_scale
+          service_uuid: "FFE0"
+          characteristic_uuid: "FFE4"
+          value: !lambda |-
+            auto now = id(ha_time).now();
+            uint32_t t = now.is_valid() ? (uint32_t) (now.timestamp - 946684800UL) : 0;
+            std::vector<uint8_t> v{0x02, (uint8_t) t, (uint8_t) (t >> 8), (uint8_t) (t >> 16), (uint8_t) (t >> 24)};
+            ESP_LOGI("qn", "tx FFE4 %s", format_hex_pretty(v).c_str());
+            return v;
+  - id: qn_send_time_sync
+    then:
+      - ble_client.ble_write:
+          id: qn_scale
+          service_uuid: "FFE0"
+          characteristic_uuid: "FFE3"
+          value: !lambda |-
+            auto now = id(ha_time).now();
+            uint32_t t = now.is_valid() ? (uint32_t) (now.timestamp - 946684800UL) : 0;
+            std::vector<uint8_t> v{0x20, 0x08, id(qn_proto), (uint8_t) t, (uint8_t) (t >> 8),
+                                   (uint8_t) (t >> 16), (uint8_t) (t >> 24), 0x00};
+            uint8_t sum = 0;
+            for (size_t i = 0; i + 1 < v.size(); i++) sum += v[i];
+            v.back() = sum;
+            ESP_LOGI("qn", "tx FFE3 %s", format_hex_pretty(v).c_str());
+            return v;
+
+sensor:
+  # FFE1 notifications drive the handshake and carry weight frames (internal).
+  - platform: ble_client
+    type: characteristic
+    ble_client_id: qn_scale
+    id: qn_ffe1
+    internal: true
+    service_uuid: "FFE0"
+    characteristic_uuid: "FFE1"
+    notify: true
+    update_interval: never
+    lambda: |-
+      if (x.empty()) return NAN;
+      const uint8_t op = x[0];
+      if (id(qn_proto) == 0 && x.size() > 2) id(qn_proto) = x[2];
+      if (op != 0x10) {
+        ESP_LOGI("qn", "rx FFE1 %s", format_hex_pretty(x).c_str());
+      }
+      if (op == 0x12) {
+        if (x.size() > 2) id(qn_proto) = x[2];
+        if (x.size() > 10) id(qn_div) = (x[10] == 1) ? 100.0f : 10.0f;
+        ESP_LOGI("qn", "scale info: proto=0x%02X divisor=%.0f", id(qn_proto), id(qn_div));
+        if (!id(qn_cfg_sent)) {
+          id(qn_cfg_sent) = true;
+          id(qn_send_config).execute();
+        }
+      } else if (op == 0x14) {
+        if (!id(qn_time_sent)) {
+          id(qn_time_sent) = true;
+          id(qn_send_time_sync).execute();
+        }
+      } else if (op == 0x10 && x.size() >= 10) {
+        // Two 0x10 layouts (openScale): classic = weight[3..4], stable[5], R1[6..7], R2[8..9];
+        // ES-30M style (divisor 10, byte 4 <= 2) = stable[4], weight[5..6], R1[7..8], R2[9..10].
+        bool alt = x[4] <= 0x02 && id(qn_div) == 10.0f && x.size() >= 11;
+        uint16_t raw, r1, r2;
+        bool stable;
+        if (alt) {
+          stable = x[4] == 0x01 || x[4] == 0x02;
+          raw = (x[5] << 8) | x[6];
+          r1 = (x[7] << 8) | x[8];
+          r2 = (x[9] << 8) | x[10];
+        } else {
+          stable = x[5] == 0x01;
+          raw = (x[3] << 8) | x[4];
+          r1 = (x[6] << 8) | x[7];
+          r2 = (x[8] << 8) | x[9];
+        }
+        float kg = raw / id(qn_div);
+        if (kg > 0 && (kg <= 5.0f || kg >= 250.0f)) kg /= 10.0f;
+        if (!stable) {
+          ESP_LOGD("qn", "rx FFE1 %s settling %.2f kg", format_hex_pretty(x).c_str(), kg);
+          if (kg > 0) id(qn_armed) = true;
+        } else if (id(qn_armed) && kg > 0) {
+          id(qn_armed) = false;
+          ESP_LOGI("qn", "rx FFE1 %s", format_hex_pretty(x).c_str());
+          ESP_LOGI("qn", "STABLE weight=%.2f kg (%.1f lb) R1=%u R2=%u layout=%s", kg, kg * 2.20462f, r1, r2,
+                   alt ? "es30m" : "classic");
+          id(scale_weight).publish_state(kg);
+          id(scale_impedance_r1).publish_state(r1);
+          id(scale_impedance_r2).publish_state(r2);
+        }
+      }
+      return op;
+
+  # FFE2 indications (misc acks); subscribed like openScale, logged only.
+  - platform: ble_client
+    type: characteristic
+    ble_client_id: qn_scale
+    id: qn_ffe2
+    internal: true
+    service_uuid: "FFE0"
+    characteristic_uuid: "FFE2"
+    notify: true
+    update_interval: never
+    lambda: |-
+      ESP_LOGI("qn", "rx FFE2 %s", format_hex_pretty(x).c_str());
+      return x.empty() ? NAN : x[0];
+
+  - platform: template
+    update_interval: never
+    id: scale_weight
+    name: "Scale Weight"
+    device_class: weight
+    state_class: measurement
+    unit_of_measurement: kg
+    accuracy_decimals: 2
+    force_update: true
+    icon: mdi:scale-bathroom
+  - platform: template
+    update_interval: never
+    id: scale_impedance_r1
+    name: "Scale Impedance R1"
+    state_class: measurement
+    unit_of_measurement: "Ω"
+    accuracy_decimals: 0
+    force_update: true
+    icon: mdi:omega
+  - platform: template
+    update_interval: never
+    id: scale_impedance_r2
+    name: "Scale Impedance R2"
+    state_class: measurement
+    unit_of_measurement: "Ω"
+    accuracy_decimals: 0
+    force_update: true
+    icon: mdi:omega
 
 # Button
 binary_sensor:
