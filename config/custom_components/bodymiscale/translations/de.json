@@ -1,0 +1,311 @@
+{
+  "common": {
+    "weighing_message": "Neue Messung: {weight:.1f} kg",
+    "weighing_title": "Bodymiscale — Wer steht auf der Waage?"
+  },
+  "config": {
+    "abort": {
+      "already_configured": "Ein Profil mit diesem Namen ist bereits konfiguriert."
+    },
+    "error": {
+      "height_limit": "Körpergröße zu hoch (Maximum: 220 cm).",
+      "height_low": "Körpergröße zu niedrig (Minimum: 50 cm).",
+      "invalid_date": "Ungültiges Datum.",
+      "name_already_used": "Dieser Name wird bereits von einem anderen Profil verwendet. Bitte wählen Sie einen anderen.",
+      "notify_device_required": "Wählen Sie mindestens ein Mobilgerät aus.",
+      "weight_limit": "Gewicht zu hoch (Maximum: 200 kg).",
+      "weight_low": "Gewicht zu niedrig (Minimum: 10 kg).",
+      "weight_range_invalid": "Das Mindestgewicht muss strikt unter dem Maximalgewicht liegen.",
+      "weight_range_overlap": "Dieser Bereich überschneidet sich mit dem Bereich eines anderen Benutzers. Bereiche dürfen keinen gemeinsamen Wert haben — passen Sie die Grenzen entsprechend an.",
+      "xiaomi_home_requires_dual": "Xiaomi Home ist nur im S400 Dual-Frequenz-Modus verfügbar.",
+      "zepp_life_not_dual": "Zepp Life ist nur für Einzelfrequenz-Waagen. Wählen Sie für die S400 Wissenschaftlich oder Xiaomi Home."
+    },
+    "step": {
+      "modes": {
+        "data": {
+          "calculation_mode": "Berechnungsmethode",
+          "height": "Körpergröße (cm)",
+          "impedance_mode": "Impedanz-Modus",
+          "profile_method": "Benutzeridentifikationsmethode"
+        },
+        "data_description": {
+          "calculation_mode": "Wählen Sie je nach Waage. Mi Scale (Einzelfrequenz): Xiaomi — Zepp Life = gleiche Werte wie die Zepp Life App, Wissenschaftlich = WHO / Schofield Formeln. S400 (Dual-Frequenz): Wissenschaftlich = wissenschaftliche S400-Formeln, Xiaomi Home = gleiche Werte wie die Xiaomi Home App.",
+          "impedance_mode": "Keine: Waage ohne Impedanzsensor. Standard: Einzelfrequenz (Xiaomi Gen2). Dual-Frequenz S400: zwei Sensoren bei 50 kHz und 250 kHz.",
+          "profile_method": "Wie bodymiscale bestimmt, welchem Benutzer eine Messung zugewiesen wird. Wählen Sie \"Keine\", wenn Sie dedizierte Sensoren pro Person verwenden."
+        },
+        "title": "Betriebsarten"
+      },
+      "profile": {
+        "data": {
+          "initial_weight": "Startgewicht (kg)",
+          "nearest_tolerance": "Toleranz für nächstes Gewicht (kg)",
+          "notify_device_id": "Mobilgeräte, die die Benachrichtigung erhalten",
+          "notify_weight_max": "Maximalgewicht für Benachrichtigung (optional)",
+          "notify_weight_min": "Mindestgewicht für Benachrichtigung (optional)",
+          "profile_id": "Profil-ID (1–5)",
+          "weight_max": "Bereichs-Maximalgewicht (kg, ausgeschlossen)",
+          "weight_min": "Bereichs-Mindestgewicht (kg, eingeschlossen)"
+        },
+        "data_description": {
+          "initial_weight": "Aktuelles Gewicht zur Initialisierung dieses Benutzers, wenn die Gewichtsabgleichung erstmals aktiviert wird.",
+          "nearest_tolerance": "Maximal zulässige Abweichung zwischen dem Sensorwert und dem aktuellen Gewicht des Benutzers. Standard: ±5 kg.",
+          "notify_device_id": "Die Telefone, die nach jeder Wägung eine interaktive Benachrichtigung erhalten. Wählen Sie mehrere aus, damit jedes Haushaltsmitglied bestätigen kann. Tippen Sie auf Ihren Namen, um die Messung zu bestätigen.",
+          "notify_weight_max": "Diesen Benutzer nur benachrichtigen, wenn das gemessene Gewicht kleiner oder gleich diesem Wert ist. Leer lassen, um immer zu benachrichtigen.",
+          "notify_weight_min": "Diesen Benutzer nur benachrichtigen, wenn das gemessene Gewicht größer oder gleich diesem Wert ist. Leer lassen, um immer zu benachrichtigen.",
+          "weight_max": "Obere Grenze, vom Bereich ausgeschlossen. Wenn der nächste Benutzer bei 65 kg beginnt, geben Sie hier höchstens 64,99 kg ein.",
+          "weight_min": "Untere Grenze, im Bereich eingeschlossen. Die Messung wird diesem Benutzer zugewiesen, wenn sein Gewicht ≥ diesem Wert ist."
+        },
+        "title": "Profileinstellungen"
+      },
+      "sensors": {
+        "data": {
+          "impedance": "Impedanzsensor (Einzelfrequenz)",
+          "impedance_high": "Hochfrequenz-Impedanzsensor (250 kHz)",
+          "impedance_low": "Niederfrequenz-Impedanzsensor (50 kHz)",
+          "profile_id_sensor": "Profil-ID-Sensor (Waage-ID)",
+          "stabilized": "Stabilisierungssensor",
+          "weight": "Gewichtssensor"
+        },
+        "data_description": {
+          "impedance": "Einzelner Impedanzwert Ihrer Waage.",
+          "impedance_high": "Impedanz gemessen bei 250 kHz (S400).",
+          "impedance_low": "Impedanz gemessen bei 50 kHz (S400).",
+          "stabilized": "Binärer Sensor (binary_sensor) der Waage, der anzeigt, dass eine stabile Messung verfügbar ist."
+        },
+        "title": "Sensorauswahl"
+      },
+      "user": {
+        "data": {
+          "birthday": "Geburtsdatum",
+          "gender": "Geschlecht",
+          "name": "Name"
+        },
+        "title": "Benutzeridentität"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "basal_metabolism": { "name": "Grundumsatz" },
+      "bmi": { "name": "BMI" },
+      "body_cell_mass": { "name": "Körperzellmasse" },
+      "body_fat": { "name": "Körperfett" },
+      "body_score": { "name": "Körperbewertung" },
+      "body_type": {
+        "name": "Körperbau",
+        "state": {
+          "balanced": "Ausgewogen",
+          "balanced_muscular": "Ausgewogen muskulös",
+          "balanced_skinny": "Ausgewogen schlank",
+          "lack_exercise": "Bewegungsmangel",
+          "obese": "Fettleibig",
+          "overweight": "Übergewicht",
+          "skinny": "Schlank",
+          "skinny_muscular": "Muskulös schlank",
+          "thick_set": "Stämmig"
+        }
+      },
+      "bone_mass": { "name": "Knochenmasse" },
+      "ecw_tbw_ratio": { "name": "ECW/TBW-Verhältnis" },
+      "extracellular_water": { "name": "Extrazelluläres Wasser" },
+      "impedance": { "name": "Impedanz" },
+      "impedance_high": { "name": "Impedanz (250 kHz)" },
+      "impedance_low": { "name": "Impedanz (50 kHz)" },
+      "intracellular_water": { "name": "Intrazelluläres Wasser" },
+      "last_measurement_time": { "name": "Letzte Messzeit" },
+      "lean_body_mass": { "name": "Magere Körpermasse" },
+      "metabolic_age": { "name": "Stoffwechselalter" },
+      "muscle_mass": { "name": "Muskelmasse" },
+      "protein": { "name": "Protein" },
+      "skeletal_muscle_mass": { "name": "Skelettmuskelmasse" },
+      "visceral_fat": { "name": "Bauchfett" },
+      "water": { "name": "Wasser" },
+      "weight": { "name": "Gewicht" }
+    }
+  },
+  "entity_component": {
+    "_": {
+      "name": "bodymiscale",
+      "state": {
+        "ok": "OK",
+        "problem": "Problem"
+      },
+      "state_attributes": {
+        "age": { "name": "Alter" },
+        "basal_metabolism": { "name": "Grundumsatz" },
+        "bcm": { "name": "Körperzellmasse" },
+        "bmi": { "name": "BMI" },
+        "bmi_label": {
+          "name": "BMI Klassifikation",
+          "state": {
+            "massive_obesity": "Massive Fettleibigkeit",
+            "moderate_obesity": "Moderate Fettleibigkeit",
+            "normal_or_healthy_weight": "Normalgewicht",
+            "overweight": "Übergewicht",
+            "severe_obesity": "Schwere Fettleibigkeit",
+            "slight_overweight": "Leichtes Übergewicht",
+            "unavailable": "Nicht verfügbar",
+            "underweight": "Untergewicht"
+          }
+        },
+        "body_fat": { "name": "Körperfett" },
+        "body_score": { "name": "Körperbewertung" },
+        "body_type": {
+          "name": "Körperbau",
+          "state": {
+            "balanced": "Ausgewogen",
+            "balanced_muscular": "Ausgewogen muskulös",
+            "balanced_skinny": "Ausgewogen schlank",
+            "lack_exercise": "Bewegungsmangel",
+            "obese": "Fettleibig",
+            "overweight": "Übergewicht",
+            "skinny": "Schlank",
+            "skinny_muscular": "Muskulös schlank",
+            "thick_set": "Stämmig",
+            "unavailable": "Nicht verfügbar"
+          }
+        },
+        "bone_mass": { "name": "Knochenmasse" },
+        "ecw_tbw_ratio": { "name": "ECW/TBW-Verhältnis" },
+        "extracellular_water": { "name": "Extrazelluläres Wasser" },
+        "fat_mass_to_gain": { "name": "Zuzunehmende Fettmasse" },
+        "fat_mass_to_lose": { "name": "Abzunehmende Fettmasse" },
+        "gender": {
+          "name": "Geschlecht",
+          "state": {
+            "female": "Weiblich",
+            "male": "Männlich"
+          }
+        },
+        "height": { "name": "Körpergröße" },
+        "ideal": { "name": "Idealgewicht" },
+        "impedance": { "name": "Impedanz" },
+        "impedance_high": { "name": "Impedanz (250 kHz)" },
+        "impedance_low": { "name": "Impedanz (50 kHz)" },
+        "intracellular_water": { "name": "Intrazelluläres Wasser" },
+        "last_measurement_time": { "name": "Letzte Messzeit" },
+        "lean_body_mass": { "name": "Magere Körpermasse" },
+        "metabolic_age": { "name": "Stoffwechselalter" },
+        "muscle_mass": { "name": "Muskelmasse" },
+        "problem": {
+          "name": "Problem",
+          "state": {
+            "impedance_high": "Impedanz zu hoch",
+            "impedance_high_high": "Impedanz 250 kHz zu hoch",
+            "impedance_high_low": "Impedanz 250 kHz zu niedrig",
+            "impedance_high_unavailable": "Impedanz 250 kHz nicht verfügbar",
+            "impedance_low": "Impedanz zu niedrig",
+            "impedance_low_high": "Impedanz 50 kHz zu hoch",
+            "impedance_low_low": "Impedanz 50 kHz zu niedrig",
+            "impedance_low_unavailable": "Impedanz 50 kHz nicht verfügbar",
+            "impedance_unavailable": "Impedanz nicht verfügbar",
+            "none": "Keine",
+            "weight_high": "Gewicht zu hoch",
+            "weight_invalid_format": "Ungültiges Gewichtsformat",
+            "weight_low": "Gewicht zu niedrig",
+            "weight_unavailable": "Gewicht nicht verfügbar"
+          }
+        },
+        "protein": { "name": "Protein" },
+        "skeletal_muscle_mass": { "name": "Skelettmuskelmasse" },
+        "visceral_fat": { "name": "Bauchfett" },
+        "water": { "name": "Wasser" },
+        "weight": { "name": "Gewicht" }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "height_limit": "Körpergröße zu hoch (Maximum: 220 cm).",
+      "height_low": "Körpergröße zu niedrig (Minimum: 50 cm).",
+      "notify_device_required": "Wählen Sie mindestens ein Mobilgerät aus.",
+      "weight_limit": "Gewicht zu hoch (Maximum: 200 kg).",
+      "weight_low": "Gewicht zu niedrig (Minimum: 10 kg).",
+      "weight_range_invalid": "Das Mindestgewicht muss strikt unter dem Maximalgewicht liegen.",
+      "weight_range_overlap": "Dieser Bereich überschneidet sich mit dem Bereich eines anderen Benutzers. Bereiche dürfen keinen gemeinsamen Wert haben — passen Sie die Grenzen entsprechend an.",
+      "xiaomi_home_requires_dual": "Xiaomi Home ist nur im S400 Dual-Frequenz-Modus verfügbar.",
+      "zepp_life_not_dual": "Zepp Life ist nur für Einzelfrequenz-Waagen. Wählen Sie für die S400 Wissenschaftlich oder Xiaomi Home."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "calculation_mode": "Berechnungsmethode",
+          "height": "Körpergröße (cm)",
+          "impedance_mode": "Impedanz-Modus",
+          "profile_method": "Benutzeridentifikationsmethode"
+        },
+        "data_description": {
+          "calculation_mode": "Wählen Sie je nach Waage. Mi Scale (Einzelfrequenz): Xiaomi — Zepp Life = gleiche Werte wie die Zepp Life App, Wissenschaftlich = WHO / Schofield Formeln. S400 (Dual-Frequenz): Wissenschaftlich = wissenschaftliche S400-Formeln, Xiaomi Home = gleiche Werte wie die Xiaomi Home App.",
+          "impedance_mode": "Keine: Waage ohne Impedanzsensor. Standard: Einzelfrequenz (Xiaomi Gen2). Dual-Frequenz S400: zwei Sensoren bei 50 kHz und 250 kHz.",
+          "profile_method": "Wie bodymiscale bestimmt, welchem Benutzer eine Messung zugewiesen wird. Wählen Sie \"Keine\", wenn Sie dedizierte Sensoren pro Person verwenden."
+        },
+        "title": "Betriebsarten bearbeiten"
+      },
+      "profile": {
+        "data": {
+          "initial_weight": "Startgewicht (kg)",
+          "nearest_tolerance": "Toleranz für nächstes Gewicht (kg)",
+          "notify_device_id": "Mobilgeräte, die die Benachrichtigung erhalten",
+          "notify_weight_max": "Maximalgewicht für Benachrichtigung (optional)",
+          "notify_weight_min": "Mindestgewicht für Benachrichtigung (optional)",
+          "profile_id": "Profil-ID (1–5)",
+          "weight_max": "Bereichs-Maximalgewicht (kg, ausgeschlossen)",
+          "weight_min": "Bereichs-Mindestgewicht (kg, eingeschlossen)"
+        },
+        "data_description": {
+          "initial_weight": "Aktuelles Gewicht zur Initialisierung dieses Benutzers, wenn die Gewichtsabgleichung erstmals aktiviert wird.",
+          "nearest_tolerance": "Maximal zulässige Abweichung zwischen dem Sensorwert und dem aktuellen Gewicht des Benutzers. Standard: ±5 kg.",
+          "notify_device_id": "Die Telefone, die nach jeder Wägung eine interaktive Benachrichtigung erhalten. Wählen Sie mehrere aus, damit jedes Haushaltsmitglied bestätigen kann. Tippen Sie auf Ihren Namen, um die Messung zu bestätigen.",
+          "notify_weight_max": "Diesen Benutzer nur benachrichtigen, wenn das gemessene Gewicht kleiner oder gleich diesem Wert ist. Leer lassen, um immer zu benachrichtigen.",
+          "notify_weight_min": "Diesen Benutzer nur benachrichtigen, wenn das gemessene Gewicht größer oder gleich diesem Wert ist. Leer lassen, um immer zu benachrichtigen.",
+          "weight_max": "Obere Grenze, vom Bereich ausgeschlossen. Wenn der nächste Benutzer bei 65 kg beginnt, geben Sie hier höchstens 64,99 kg ein.",
+          "weight_min": "Untere Grenze, im Bereich eingeschlossen. Die Messung wird diesem Benutzer zugewiesen, wenn sein Gewicht ≥ diesem Wert ist."
+        },
+        "title": "Profil bearbeiten"
+      },
+      "sensors": {
+        "data": {
+          "impedance": "Impedanzsensor (Einzelfrequenz)",
+          "impedance_high": "Hochfrequenz-Impedanzsensor (250 kHz)",
+          "impedance_low": "Niederfrequenz-Impedanzsensor (50 kHz)",
+          "profile_id_sensor": "Profil-ID-Sensor (Waage-ID)",
+          "stabilized": "Stabilisierungssensor",
+          "weight": "Gewichtssensor"
+        },
+        "data_description": {
+          "impedance": "Einzelner Impedanzwert Ihrer Waage.",
+          "impedance_high": "Impedanz gemessen bei 250 kHz (S400).",
+          "impedance_low": "Impedanz gemessen bei 50 kHz (S400).",
+          "stabilized": "Binärer Sensor (binary_sensor) der Waage, der anzeigt, dass eine stabile Messung verfügbar ist."
+        },
+        "title": "Sensoren bearbeiten"
+      }
+    }
+  },
+  "selector": {
+    "calculation_mode": {
+      "options": {
+        "science": "Wissenschaftlich — Einzel- oder Doppelimpedanz",
+        "xiaomi": "Xiaomi — Zepp Life (Legacy 2017)",
+        "xiaomi_home": "Xiaomi — Xiaomi Home (nur S400)"
+      }
+    },
+    "impedance_mode": {
+      "options": {
+        "dual_frequency": "Dual-Frequenz S400 (50 kHz + 250 kHz)",
+        "none": "Keine Impedanz",
+        "standard": "Einzelfrequenz (Xiaomi Gen2, Mi Body Scale 2…)"
+      }
+    },
+    "profile_method": {
+      "options": {
+        "nearest_weight": "Nächstgelegenes aktuelles Gewicht",
+        "none": "Keine — manuelle Zuweisung",
+        "notification": "Interaktive Push-Benachrichtigung",
+        "profile_id": "Profil-ID (von Waage / Xiaomi Home)",
+        "weight_range": "Gewichtsbereich"
+      }
+    }
+  },
+  "title": "BodyMiScale"
+}

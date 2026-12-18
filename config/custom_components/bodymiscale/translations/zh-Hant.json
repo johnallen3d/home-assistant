@@ -1,0 +1,311 @@
+{
+  "common": {
+    "weighing_message": "新測量：{weight:.1f} 公斤",
+    "weighing_title": "Bodymiscale — 誰在體重計上？"
+  },
+  "config": {
+    "abort": {
+      "already_configured": "已存在同名配置文件。"
+    },
+    "error": {
+      "height_limit": "身高過高（最大：220 公分）。",
+      "height_low": "身高過低（最小：50 公分）。",
+      "invalid_date": "日期無效。",
+      "name_already_used": "此名稱已被另一個配置文件使用，請選擇其他名稱。",
+      "notify_device_required": "請至少選擇一台行動裝置。",
+      "weight_limit": "體重過高（最大：200 公斤）。",
+      "weight_low": "體重過低（最小：10 公斤）。",
+      "weight_range_invalid": "最小體重必須嚴格小於最大體重。",
+      "weight_range_overlap": "此區間與另一使用者的區間重疊。各區間不得共享任何值 — 請相應調整邊界。",
+      "xiaomi_home_requires_dual": "Xiaomi Home 演算法僅在 S400 雙頻模式下可用。",
+      "zepp_life_not_dual": "Zepp Life 演算法僅適用於單頻體脂秤。S400 請選擇科學或 Xiaomi Home。"
+    },
+    "step": {
+      "modes": {
+        "data": {
+          "calculation_mode": "計算方法",
+          "height": "身高（cm）",
+          "impedance_mode": "阻抗模式",
+          "profile_method": "使用者識別方法"
+        },
+        "data_description": {
+          "calculation_mode": "請依您的體脂秤選擇。Mi Scale（單頻）：小米演算法 = 與 Zepp Life 應用程式數值一致，科學 = WHO / Schofield 公式。S400（雙頻）：科學 = S400 科學公式，Xiaomi Home = 與米家（Xiaomi Home）應用程式數值一致。",
+          "impedance_mode": "無：體重計不帶阻抗感測器。標準：單頻（小米二代秤）。雙頻 S400：兩個感測器，分別為 50 kHz 和 250 kHz。",
+          "profile_method": "bodymiscale 如何確定將測量結果分配給哪位使用者。若每人使用獨立感測器，請選擇「無」。"
+        },
+        "title": "工作模式"
+      },
+      "profile": {
+        "data": {
+          "initial_weight": "初始體重（kg）",
+          "nearest_tolerance": "最近體重容差（kg）",
+          "notify_device_id": "接收通知的行動裝置",
+          "notify_weight_max": "通知上限體重（選填）",
+          "notify_weight_min": "通知下限體重（選填）",
+          "profile_id": "配置文件 ID（1–5）",
+          "weight_max": "區間最大體重（公斤，不含）",
+          "weight_min": "區間最小體重（公斤，含）"
+        },
+        "data_description": {
+          "initial_weight": "首次啟用最近體重比對時，用於初始化該使用者的目前體重。",
+          "nearest_tolerance": "感測器值與使用者目前體重之間允許的最大差距。預設值：±5 kg。",
+          "notify_device_id": "每次稱重後將收到互動通知的手機。選擇多台裝置，讓家中每個人都能確認。點擊您的名字以確認測量結果。",
+          "notify_weight_max": "僅當測量體重小於或等於此值時通知該使用者。留空則始終通知。",
+          "notify_weight_min": "僅當測量體重大於或等於此值時通知該使用者。留空則始終通知。",
+          "weight_max": "區間上限（不含）。若下一使用者從 65 kg 開始，此處最多輸入 64.99 kg。",
+          "weight_min": "區間下限（含）。若使用者體重 ≥ 此值，則將測量結果分配給該使用者。"
+        },
+        "title": "配置文件設定"
+      },
+      "sensors": {
+        "data": {
+          "impedance": "阻抗感測器（單頻）",
+          "impedance_high": "高頻阻抗感測器（250 kHz）",
+          "impedance_low": "低頻阻抗感測器（50 kHz）",
+          "profile_id_sensor": "配置文件 ID 感測器（秤 ID）",
+          "stabilized": "穩定感測器",
+          "weight": "體重感測器"
+        },
+        "data_description": {
+          "impedance": "您的體脂計提供的單頻阻抗值。",
+          "impedance_high": "S400 型號測得的 250 kHz 高頻阻抗值。",
+          "impedance_low": "S400 型號測得的 50 kHz 低頻阻抗值。",
+          "stabilized": "由體重計提供的二元感測器（binary_sensor），指示穩定的測量值已可用。"
+        },
+        "title": "感測器選擇"
+      },
+      "user": {
+        "data": {
+          "birthday": "出生日期",
+          "gender": "性別",
+          "name": "姓名"
+        },
+        "title": "使用者資訊"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "basal_metabolism": { "name": "基礎代謝" },
+      "bmi": { "name": "BMI" },
+      "body_cell_mass": { "name": "體細胞量" },
+      "body_fat": { "name": "體脂率" },
+      "body_score": { "name": "身體評分" },
+      "body_type": {
+        "name": "體型",
+        "state": {
+          "balanced": "勻稱型",
+          "balanced_muscular": "勻稱肌肉型",
+          "balanced_skinny": "勻稱偏瘦型",
+          "lack_exercise": "缺乏運動型",
+          "obese": "肥胖型",
+          "overweight": "超重型",
+          "skinny": "消瘦型",
+          "skinny_muscular": "偏瘦肌肉型",
+          "thick_set": "結實型"
+        }
+      },
+      "bone_mass": { "name": "骨量" },
+      "ecw_tbw_ratio": { "name": "ECW/TBW 比率" },
+      "extracellular_water": { "name": "細胞外水分" },
+      "impedance": { "name": "阻抗" },
+      "impedance_high": { "name": "高頻阻抗（250 kHz）" },
+      "impedance_low": { "name": "低頻阻抗（50 kHz）" },
+      "intracellular_water": { "name": "細胞內水分" },
+      "last_measurement_time": { "name": "最近稱重時間" },
+      "lean_body_mass": { "name": "瘦體重" },
+      "metabolic_age": { "name": "身體年齡" },
+      "muscle_mass": { "name": "肌肉量" },
+      "protein": { "name": "蛋白質" },
+      "skeletal_muscle_mass": { "name": "骨骼肌量" },
+      "visceral_fat": { "name": "內臟脂肪等級" },
+      "water": { "name": "水分" },
+      "weight": { "name": "體重" }
+    }
+  },
+  "entity_component": {
+    "_": {
+      "name": "小米體脂計",
+      "state": {
+        "ok": "正常",
+        "problem": "異常"
+      },
+      "state_attributes": {
+        "age": { "name": "年齡" },
+        "basal_metabolism": { "name": "基礎代謝" },
+        "bcm": { "name": "體細胞量" },
+        "bmi": { "name": "BMI" },
+        "bmi_label": {
+          "name": "BMI 狀態",
+          "state": {
+            "massive_obesity": "極重度肥胖",
+            "moderate_obesity": "中度肥胖",
+            "normal_or_healthy_weight": "正常",
+            "overweight": "超重",
+            "severe_obesity": "重度肥胖",
+            "slight_overweight": "偏胖",
+            "unavailable": "不可用",
+            "underweight": "體重不足"
+          }
+        },
+        "body_fat": { "name": "體脂率" },
+        "body_score": { "name": "身體評分" },
+        "body_type": {
+          "name": "體型",
+          "state": {
+            "balanced": "勻稱型",
+            "balanced_muscular": "勻稱肌肉型",
+            "balanced_skinny": "勻稱偏瘦型",
+            "lack_exercise": "缺乏運動型",
+            "obese": "肥胖型",
+            "overweight": "超重型",
+            "skinny": "消瘦型",
+            "skinny_muscular": "偏瘦肌肉型",
+            "thick_set": "結實型",
+            "unavailable": "不可用"
+          }
+        },
+        "bone_mass": { "name": "骨量" },
+        "ecw_tbw_ratio": { "name": "ECW/TBW 比率" },
+        "extracellular_water": { "name": "細胞外水分" },
+        "fat_mass_to_gain": { "name": "需增加脂肪量" },
+        "fat_mass_to_lose": { "name": "需減少脂肪量" },
+        "gender": {
+          "name": "性別",
+          "state": {
+            "female": "女",
+            "male": "男"
+          }
+        },
+        "height": { "name": "身高" },
+        "ideal": { "name": "理想體重" },
+        "impedance": { "name": "阻抗" },
+        "impedance_high": { "name": "高頻阻抗（250 kHz）" },
+        "impedance_low": { "name": "低頻阻抗（50 kHz）" },
+        "intracellular_water": { "name": "細胞內水分" },
+        "last_measurement_time": { "name": "最近稱重時間" },
+        "lean_body_mass": { "name": "瘦體重" },
+        "metabolic_age": { "name": "身體年齡" },
+        "muscle_mass": { "name": "肌肉量" },
+        "problem": {
+          "name": "異常狀態",
+          "state": {
+            "impedance_high": "阻抗過高",
+            "impedance_high_high": "250 kHz 阻抗過高",
+            "impedance_high_low": "250 kHz 阻抗過低",
+            "impedance_high_unavailable": "250 kHz 阻抗不可用",
+            "impedance_low": "阻抗過低",
+            "impedance_low_high": "50 kHz 阻抗過高",
+            "impedance_low_low": "50 kHz 阻抗過低",
+            "impedance_low_unavailable": "50 kHz 阻抗不可用",
+            "impedance_unavailable": "阻抗數據缺失",
+            "none": "無",
+            "weight_high": "體重超出範圍",
+            "weight_invalid_format": "體重格式無效",
+            "weight_low": "體重過低",
+            "weight_unavailable": "體重數據缺失"
+          }
+        },
+        "protein": { "name": "蛋白質" },
+        "skeletal_muscle_mass": { "name": "骨骼肌量" },
+        "visceral_fat": { "name": "內臟脂肪" },
+        "water": { "name": "水分" },
+        "weight": { "name": "體重" }
+      }
+    }
+  },
+  "options": {
+    "error": {
+      "height_limit": "身高過高（最大：220 公分）。",
+      "height_low": "身高過低（最小：50 公分）。",
+      "notify_device_required": "請至少選擇一台行動裝置。",
+      "weight_limit": "體重過高（最大：200 公斤）。",
+      "weight_low": "體重過低（最小：10 公斤）。",
+      "weight_range_invalid": "最小體重必須嚴格小於最大體重。",
+      "weight_range_overlap": "此區間與另一使用者的區間重疊。各區間不得共享任何值 — 請相應調整邊界。",
+      "xiaomi_home_requires_dual": "Xiaomi Home 演算法僅在 S400 雙頻模式下可用。",
+      "zepp_life_not_dual": "Zepp Life 演算法僅適用於單頻體脂秤。S400 請選擇科學或 Xiaomi Home。"
+    },
+    "step": {
+      "init": {
+        "data": {
+          "calculation_mode": "計算方法",
+          "height": "身高（cm）",
+          "impedance_mode": "阻抗模式",
+          "profile_method": "使用者識別方法"
+        },
+        "data_description": {
+          "calculation_mode": "請依您的體脂秤選擇。Mi Scale（單頻）：小米演算法 = 與 Zepp Life 應用程式數值一致，科學 = WHO / Schofield 公式。S400（雙頻）：科學 = S400 科學公式，Xiaomi Home = 與米家（Xiaomi Home）應用程式數值一致。",
+          "impedance_mode": "無：體重計不帶阻抗感測器。標準：單頻（小米二代秤）。雙頻 S400：兩個感測器，分別為 50 kHz 和 250 kHz。",
+          "profile_method": "bodymiscale 如何確定將測量結果分配給哪位使用者。若每人使用獨立感測器，請選擇「無」。"
+        },
+        "title": "編輯工作模式"
+      },
+      "profile": {
+        "data": {
+          "initial_weight": "初始體重（kg）",
+          "nearest_tolerance": "最近體重容差（kg）",
+          "notify_device_id": "接收通知的行動裝置",
+          "notify_weight_max": "通知上限體重（選填）",
+          "notify_weight_min": "通知下限體重（選填）",
+          "profile_id": "配置文件 ID（1–5）",
+          "weight_max": "區間最大體重（公斤，不含）",
+          "weight_min": "區間最小體重（公斤，含）"
+        },
+        "data_description": {
+          "initial_weight": "首次啟用最近體重比對時，用於初始化該使用者的目前體重。",
+          "nearest_tolerance": "感測器值與使用者目前體重之間允許的最大差距。預設值：±5 kg。",
+          "notify_device_id": "每次稱重後將收到互動通知的手機。選擇多台裝置，讓家中每個人都能確認。點擊您的名字以確認測量結果。",
+          "notify_weight_max": "僅當測量體重小於或等於此值時通知該使用者。留空則始終通知。",
+          "notify_weight_min": "僅當測量體重大於或等於此值時通知該使用者。留空則始終通知。",
+          "weight_max": "區間上限（不含）。若下一使用者從 65 kg 開始，此處最多輸入 64.99 kg。",
+          "weight_min": "區間下限（含）。若使用者體重 ≥ 此值，則將測量結果分配給該使用者。"
+        },
+        "title": "編輯配置文件"
+      },
+      "sensors": {
+        "data": {
+          "impedance": "阻抗感測器（單頻）",
+          "impedance_high": "高頻阻抗感測器（250 kHz）",
+          "impedance_low": "低頻阻抗感測器（50 kHz）",
+          "profile_id_sensor": "配置文件 ID 感測器（秤 ID）",
+          "stabilized": "穩定感測器",
+          "weight": "體重感測器"
+        },
+        "data_description": {
+          "impedance": "您的體脂計提供的單頻阻抗值。",
+          "impedance_high": "S400 型號測得的 250 kHz 高頻阻抗值。",
+          "impedance_low": "S400 型號測得的 50 kHz 低頻阻抗值。",
+          "stabilized": "由體重計提供的二元感測器（binary_sensor），指示穩定的測量值已可用。"
+        },
+        "title": "編輯感測器"
+      }
+    }
+  },
+  "selector": {
+    "calculation_mode": {
+      "options": {
+        "science": "科學演算法（單頻或雙頻阻抗）",
+        "xiaomi": "小米演算法（Legacy 2017）",
+        "xiaomi_home": "小米演算法（Xiaomi Home，僅限 S400）"
+      }
+    },
+    "impedance_mode": {
+      "options": {
+        "dual_frequency": "雙頻模式 S400（50 kHz + 250 kHz）",
+        "none": "無阻抗測量",
+        "standard": "單頻模式（小米二代秤等）"
+      }
+    },
+    "profile_method": {
+      "options": {
+        "nearest_weight": "最近目前體重",
+        "none": "無 — 手動分配",
+        "notification": "互動推播通知",
+        "profile_id": "配置文件 ID（來自秤 / 小米Home）",
+        "weight_range": "體重區間"
+      }
+    }
+  },
+  "title": "小米體脂計"
+}

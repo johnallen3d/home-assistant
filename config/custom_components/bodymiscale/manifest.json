@@ -1,0 +1,18 @@
+{
+  "domain": "bodymiscale",
+  "name": "BodyMiScale",
+  "categories": ["health_wellbeing"],
+  "codeowners": [
+    "@dckiller51",
+    "@edenhaus"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/dckiller51/bodymiscale",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/dckiller51/bodymiscale/issues",
+  "loggers": [
+    "custom_components.bodymiscale"
+  ],
+  "requirements": [],
+  "version": "2026.12.2"
+}

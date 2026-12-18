@@ -251,3 +251,71 @@ template:
               {{ state_attr('sensor.matter_log_subscription_failures', 'oldest_age_minutes') or 0 }}
             {% endif %}
 
+  # Filtered EnerPlex QN-Scale readings for John (fed into bodymiscale).
+  # Rejects out-of-range weights (e.g. Charlie stepping on the scale) and
+  # invalid/socked impedance readings without emitting state_reported updates
+  # that would falsely stamp bodymiscale's last_measurement_time.
+  - trigger:
+      - trigger: state
+        entity_id: sensor.living_room_atom_echo_bt_proxy_scale_weight
+      - trigger: homeassistant
+        event: start
+        id: init
+      - trigger: event
+        event_type: event_template_reloaded
+        id: init
+    condition:
+      - condition: template
+        value_template: >-
+          {% set w = states('sensor.living_room_atom_echo_bt_proxy_scale_weight') | float(none) %}
+          {% set init_needed = states('sensor.john_scale_weight') in ['unknown', 'unavailable'] %}
+          {{ (trigger.id != 'init' or init_needed) and w is not none and 60 <= w <= 95 }}
+    sensor:
+      - name: "John Scale Weight"
+        unique_id: john_scale_weight
+        unit_of_measurement: "kg"
+        device_class: weight
+        state_class: measurement
+        icon: mdi:scale-bathroom
+        state: >-
+          {% set w = states('sensor.living_room_atom_echo_bt_proxy_scale_weight') | float(none) %}
+          {% if w is not none and 60 <= w <= 95 %}
+            {{ w | round(2) }}
+          {% else %}
+            {{ this.state }}
+          {% endif %}
+
+  - trigger:
+      - trigger: state
+        entity_id: sensor.living_room_atom_echo_bt_proxy_scale_impedance_r1
+      - trigger: homeassistant
+        event: start
+        id: init
+      - trigger: event
+        event_type: event_template_reloaded
+        id: init
+    condition:
+      - condition: template
+        value_template: >-
+          {% set w = states('sensor.living_room_atom_echo_bt_proxy_scale_weight') | float(none) %}
+          {% set z = states('sensor.living_room_atom_echo_bt_proxy_scale_impedance_r1') | float(none) %}
+          {% set init_needed = states('sensor.john_scale_impedance') in ['unknown', 'unavailable'] %}
+          {{ (trigger.id != 'init' or init_needed)
+             and w is not none and 60 <= w <= 95
+             and z is not none and 100 <= z <= 1200 }}
+    sensor:
+      - name: "John Scale Impedance"
+        unique_id: john_scale_impedance
+        unit_of_measurement: "Ω"
+        state_class: measurement
+        icon: mdi:omega
+        state: >-
+          {% set w = states('sensor.living_room_atom_echo_bt_proxy_scale_weight') | float(none) %}
+          {% set z = states('sensor.living_room_atom_echo_bt_proxy_scale_impedance_r1') | float(none) %}
+          {% if w is not none and 60 <= w <= 95 and z is not none and 100 <= z <= 1200 %}
+            {{ z | round(0) | int }}
+          {% else %}
+            {{ this.state }}
+          {% endif %}
+
+
