@@ -172,6 +172,14 @@ shell_command:
     -H "Authorization: Bearer ${SUPERVISOR_TOKEN}"
     http://supervisor/mounts/nas_backups/reload
 
+rest_command:
+  marvin_log_weight:
+    url: https://marvin.jallen7usa.com/api/weight
+    method: POST
+    content_type: "application/json"
+    timeout: 15
+    payload: "{{ payload | tojson }}"
+
 command_line:
   - sensor:
       name: "Matter Log Subscription Failures"
@@ -252,12 +260,14 @@ template:
             {% endif %}
 
   # Filtered EnerPlex QN-Scale readings for John (fed into bodymiscale).
-  # Rejects out-of-range weights (e.g. Charlie stepping on the scale) and
-  # invalid/socked impedance readings without emitting state_reported updates
-  # that would falsely stamp bodymiscale's last_measurement_time.
+  # Rejects out-of-range weights (e.g. Charlie stepping on the scale),
+  # invalid/socked impedance readings, and ESPHome unavailable->same-value
+  # reconnects without emitting state_reported updates that would falsely
+  # stamp bodymiscale's last_measurement_time or re-sync to Marvin.
   - trigger:
       - trigger: state
         entity_id: sensor.living_room_atom_echo_bt_proxy_scale_weight
+        id: scale
       - trigger: homeassistant
         event: start
         id: init
@@ -268,8 +278,14 @@ template:
       - condition: template
         value_template: >-
           {% set w = states('sensor.living_room_atom_echo_bt_proxy_scale_weight') | float(none) %}
-          {% set init_needed = states('sensor.john_scale_weight') in ['unknown', 'unavailable'] %}
-          {{ (trigger.id != 'init' or init_needed) and w is not none and 60 <= w <= 95 }}
+          {% set cur = states('sensor.john_scale_weight') | float(none) %}
+          {% set init_needed = cur is none %}
+          {% set reconnect_same = trigger.id == 'scale'
+             and (trigger.from_state is none or trigger.from_state.state == 'unavailable')
+             and cur is not none and w is not none and (w | round(2)) == cur %}
+          {{ (trigger.id != 'init' or init_needed)
+             and not reconnect_same
+             and w is not none and 60 <= w <= 95 }}
     sensor:
       - name: "John Scale Weight"
         unique_id: john_scale_weight
@@ -284,10 +300,13 @@ template:
           {% else %}
             {{ this.state }}
           {% endif %}
+        attributes:
+          measured_at: "{{ now().isoformat() }}"
 
   - trigger:
       - trigger: state
         entity_id: sensor.living_room_atom_echo_bt_proxy_scale_impedance_r1
+        id: scale
       - trigger: homeassistant
         event: start
         id: init
@@ -299,8 +318,13 @@ template:
         value_template: >-
           {% set w = states('sensor.living_room_atom_echo_bt_proxy_scale_weight') | float(none) %}
           {% set z = states('sensor.living_room_atom_echo_bt_proxy_scale_impedance_r1') | float(none) %}
-          {% set init_needed = states('sensor.john_scale_impedance') in ['unknown', 'unavailable'] %}
+          {% set cur = states('sensor.john_scale_impedance') | float(none) %}
+          {% set init_needed = cur is none %}
+          {% set reconnect_same = trigger.id == 'scale'
+             and (trigger.from_state is none or trigger.from_state.state == 'unavailable')
+             and cur is not none and z is not none and (z | round(0) | int) == (cur | int) %}
           {{ (trigger.id != 'init' or init_needed)
+             and not reconnect_same
              and w is not none and 60 <= w <= 95
              and z is not none and 100 <= z <= 1200 }}
     sensor:
@@ -317,5 +341,7 @@ template:
           {% else %}
             {{ this.state }}
           {% endif %}
+        attributes:
+          measured_at: "{{ now().isoformat() }}"
 
 

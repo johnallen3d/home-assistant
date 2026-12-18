@@ -1,0 +1,85 @@
+id: '1797633465086'
+alias: Sync John Scale Weight to Marvin
+description: >-
+  POST John's filtered scale weight (lbs) and fresh bodymiscale body
+  composition (when barefoot impedance also updated) to Marvin's /api/weight.
+triggers:
+  - trigger: state
+    entity_id: sensor.john_scale_weight
+    attribute: measured_at
+    not_to:
+      - unknown
+      - unavailable
+conditions:
+  - condition: template
+    value_template: >-
+      {% set w = states('sensor.john_scale_weight') | float(none) %}
+      {{ trigger.from_state is not none
+         and trigger.from_state.state not in ['unknown', 'unavailable']
+         and trigger.to_state is not none
+         and trigger.to_state.attributes.get('measured_at') is not none
+         and w is not none and 60 <= w <= 95 }}
+actions:
+  - delay:
+      seconds: 3
+  - variables:
+      kg_to_lb: 2.20462262
+      weight_kg: "{{ states('sensor.john_scale_weight') | float(none) }}"
+      weight_lb: >-
+        {{ (weight_kg * kg_to_lb) | round(1) if weight_kg is not none else none }}
+      imp_age_s: >-
+        {% set imp_ts = state_attr('sensor.john_scale_impedance', 'measured_at') %}
+        {% if imp_ts %}
+          {{ (now() - as_datetime(imp_ts)).total_seconds() }}
+        {% else %}
+          999999
+        {% endif %}
+      imp_fresh: >-
+        {{ states('sensor.john_scale_impedance') | float(0) > 0
+           and imp_age_s | float(999999) <= 15 }}
+      body_fat_pct: "{{ states('sensor.john_body_fat') | float(none) }}"
+      muscle_mass_kg: "{{ states('sensor.john_muscle_mass') | float(none) }}"
+      water_pct: "{{ states('sensor.john_water') | float(none) }}"
+      bone_mass_kg: "{{ states('sensor.john_bone_mass') | float(none) }}"
+      visceral_fat: "{{ states('sensor.john_visceral_fat') | float(none) }}"
+      bmr: "{{ states('sensor.john_basal_metabolism') | float(none) }}"
+      bmi: "{{ states('sensor.john_bmi') | float(none) }}"
+      metabolic_age: "{{ states('sensor.john_metabolic_age') | float(none) }}"
+      impedance: "{{ states('sensor.john_impedance') | float(none) }}"
+      body_comp_valid: >-
+        {{ imp_fresh
+           and states('bodymiscale.john') == 'ok'
+           and body_fat_pct is not none and 0 < body_fat_pct <= 100
+           and muscle_mass_kg is not none and muscle_mass_kg > 0
+           and water_pct is not none and 0 < water_pct <= 100
+           and bone_mass_kg is not none and bone_mass_kg > 0
+           and visceral_fat is not none and visceral_fat > 0
+           and bmr is not none and bmr > 0
+           and bmi is not none and bmi > 0
+           and metabolic_age is not none and metabolic_age > 0
+           and impedance is not none and impedance > 0 }}
+      payload: >-
+        {% if body_comp_valid %}
+          {{ {
+            'weight': weight_lb | float,
+            'body_fat_pct': body_fat_pct | round(1),
+            'muscle_mass': (muscle_mass_kg * kg_to_lb) | round(1),
+            'water_pct': water_pct | round(1),
+            'bone_mass': (bone_mass_kg * kg_to_lb) | round(1),
+            'visceral_fat': visceral_fat | round(0) | int,
+            'bmr': bmr | round(0) | int,
+            'bmi': bmi | round(1),
+            'metabolic_age': metabolic_age | round(0) | int,
+            'impedance': impedance | round(0) | int
+          } }}
+        {% else %}
+          {{ {'weight': weight_lb | float} }}
+        {% endif %}
+  - condition: template
+    value_template: "{{ weight_lb is not none and weight_lb | float(0) > 0 }}"
+  - action: rest_command.marvin_log_weight
+    data:
+      payload: "{{ payload }}"
+    response_variable: marvin_response
+mode: single
+max_exceeded: silent
