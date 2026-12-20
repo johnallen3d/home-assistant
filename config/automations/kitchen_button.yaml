@@ -1,6 +1,6 @@
 id: '1763158818464'
 alias: Kitchen Button
-description: Handle single, double, and long presses for the kitchen button
+description: Kitchen button modes, brightest to dimmest - single press cooking, double press prep, long press chill
 triggers:
   - trigger: state
     entity_id: event.smart_button_button
@@ -25,17 +25,18 @@ actions:
             value_template: '{{ state_attr(''event.smart_button_button'', ''event_type'') == ''multi_press_1'' }}'
         sequence:
           - action: script.toggle_cooking
+      # Double press: Toggle prep mode (middle brightness, counter switch off)
       - conditions:
           - condition: template
             value_template: '{{ state_attr(''event.smart_button_button'', ''event_type'') == ''multi_press_2'' }}'
         sequence:
-          - action: script.kitchen_chill
-      # Long press: Toggle prep mode (warm task lighting + counter switch)
+          - action: input_boolean.toggle
+            target:
+              entity_id: input_boolean.prep_mode
+      # Long press: Kitchen chill (dimmest)
       - conditions:
           - condition: template
             value_template: '{{ state_attr(''event.smart_button_button'', ''event_type'') == ''long_press'' }}'
         sequence:
-          - action: input_boolean.toggle
-            target:
-              entity_id: input_boolean.prep_mode
+          - action: script.kitchen_chill
 mode: single

@@ -2,10 +2,10 @@
 # Reacts to prep_mode boolean changes to control kitchen lighting.
 #
 # Prep mode is a warmer, softer sibling of cooking mode for food prep:
-# - ON: Kitchen lights 80% @ 3000K + counter switch on
+# - ON: Kitchen lights 80% @ 3000K, counter switch off (bright, not dimmable)
 # - OFF: Same presence-aware turn-off as cooking mode
 #
-# Mutually exclusive with cooking_mode. Toggled by kitchen button long press.
+# Mutually exclusive with cooking_mode. Toggled by kitchen button double press.
 # While ON, kitchen_presence_lighting won't turn off kitchen lights.
 
 id: '1797785339002'
@@ -60,9 +60,6 @@ actions:
                 - automation.bathing_mode_changed
                 - automation.cleaning_mode_changed
                 - automation.babysitter_mode_changed
-          # The counter switch (battery Matter/Thread) sometimes has a stale
-          # session: its command fails after ~60s with "Peer is no longer
-          # responding" while the bulbs come on. Don't abort; retry the switch.
           - action: light.turn_on
             target:
               entity_id: light.kitchen_lights
@@ -70,13 +67,18 @@ actions:
               brightness_pct: 80
               color_temp_kelvin: 3000
             continue_on_error: true
-          - action: switch.turn_on
+          # Counter lights are bright and not dimmable, so prep mode keeps
+          # them off (e.g. when switching over from cooking mode). The battery
+          # Matter/Thread switch sometimes has a stale session and the command
+          # fails after ~60s with "Peer is no longer responding"; don't abort,
+          # retry the switch.
+          - action: switch.turn_off
             target:
               entity_id: switch.kitchen_counter_switch
             continue_on_error: true
           - repeat:
               sequence:
-                - wait_template: "{{ is_state('switch.kitchen_counter_switch', 'on') }}"
+                - wait_template: "{{ is_state('switch.kitchen_counter_switch', 'off') }}"
                   timeout:
                     seconds: 10
                 - if:
@@ -87,16 +89,16 @@ actions:
                       conditions:
                         - condition: state
                           entity_id: switch.kitchen_counter_switch
-                          state: "on"
+                          state: "off"
                   then:
-                    - action: switch.turn_on
+                    - action: switch.turn_off
                       target:
                         entity_id: switch.kitchen_counter_switch
                       continue_on_error: true
               until:
                 - condition: template
                   value_template: >-
-                    {{ is_state('switch.kitchen_counter_switch', 'on')
+                    {{ is_state('switch.kitchen_counter_switch', 'off')
                        or is_state('input_boolean.prep_mode', 'off')
                        or repeat.index >= 3 }}
 
