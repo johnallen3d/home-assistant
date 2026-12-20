@@ -770,9 +770,9 @@ good_morning:
 #   - Evening (sun <= 5°, before 11pm): Warm ambient in living room
 #   - Late night (11pm-6am): Very dim warm
 #
-# Always:
-#   - Kitchen lights OFF (dining focus, not cooking)
-#   - Counter switch OFF
+# Kitchen lights & counter switch:
+#   - Skipped when cooking_mode is ON (e.g. kept on while Charlie is at island)
+#   - Otherwise turned OFF, protecting island_bulb while Charlie is at island
 
 eating:
   alias: "Eating"
@@ -790,27 +790,32 @@ eating:
         # Very warm for dining ambiance
         color_temp: 2200
 
-    # Turn off kitchen lights, but protect island if Charlie is in meal zone
-    - action: light.turn_off
-      target:
-        entity_id:
-          - light.sink_bulb
-          - light.hue_lightstrip_plus_1
+    # Skip turning off kitchen lights/switch when cooking_mode is ON;
+    # otherwise turn them off while still protecting island if Charlie is at island
     - if:
         - condition: state
-          entity_id: binary_sensor.charlie_meal
-          state: "off"
-        - condition: state
-          entity_id: input_boolean.charlie_eating_mode
+          entity_id: input_boolean.cooking_mode
           state: "off"
       then:
         - action: light.turn_off
           target:
-            entity_id: light.island_bulb
-
-    - action: switch.turn_off
-      target:
-        entity_id: switch.kitchen_counter_switch
+            entity_id:
+              - light.sink_bulb
+              - light.hue_lightstrip_plus_1
+        - if:
+            - condition: state
+              entity_id: binary_sensor.charlie_meal
+              state: "off"
+            - condition: state
+              entity_id: input_boolean.charlie_eating_mode
+              state: "off"
+          then:
+            - action: light.turn_off
+              target:
+                entity_id: light.island_bulb
+        - action: switch.turn_off
+          target:
+            entity_id: switch.kitchen_counter_switch
 
     - choose:
         # Daytime: minimal lighting, let natural light do the work
