@@ -107,6 +107,7 @@ toggle_meditation:
               target:
                 entity_id:
                   - automation.cooking_mode_changed
+                  - automation.prep_mode_changed
                   - automation.hobby_mode_changed
                   - automation.dad_eating_mode_changed
                   - automation.working_mode_changed
@@ -118,6 +119,7 @@ toggle_meditation:
               target:
                 entity_id:
                   - input_boolean.cooking_mode
+                  - input_boolean.prep_mode
                   - input_boolean.hobby_mode
                   - input_boolean.dad_eating_mode
                   - input_boolean.working_mode
@@ -129,6 +131,7 @@ toggle_meditation:
               target:
                 entity_id:
                   - automation.cooking_mode_changed
+                  - automation.prep_mode_changed
                   - automation.hobby_mode_changed
                   - automation.dad_eating_mode_changed
                   - automation.working_mode_changed
@@ -478,18 +481,19 @@ tv_time:
         ambient_color: [255, 180, 107]
         # Charlie meal zone - protect island bulb when FP2 detects presence
         charlie_meal_active: "{{ is_state('binary_sensor.charlie_meal', 'on') }}"
-        # Cooking mode - protect all kitchen lights when cooking
+        # Cooking/prep mode - protect all kitchen lights when cooking or prepping
         cooking_mode_active: "{{ is_state('input_boolean.cooking_mode', 'on') }}"
+        prep_mode_active: "{{ is_state('input_boolean.prep_mode', 'on') }}"
         # Eating mode - protect all kitchen lights when eating_mode is on
         eating_mode_active: "{{ is_state('input_boolean.charlie_eating_mode', 'on') }}"
         # Dad eating mode - protect living room lights when dad_eating_mode is on
         dad_eating_mode_active: "{{ is_state('input_boolean.dad_eating_mode', 'on') }}"
         # Camera mode - protect living room floor lamp while laptop camera is in use
         camera_mode_active: "{{ is_state('input_boolean.camera_mode', 'on') }}"
-        # Skip kitchen modifications if cooking/eating mode is active.
+        # Skip kitchen modifications if cooking/prep/eating mode is active.
         # Presence itself does not block TV ambient behavior; kitchen presence
         # automation also applies this same contract while tv_mode is on.
-        kitchen_protected: "{{ cooking_mode_active or eating_mode_active }}"
+        kitchen_protected: "{{ cooking_mode_active or prep_mode_active or eating_mode_active }}"
 
     # Babysitter mode: skip all light changes (sitter needs stable lights)
     - condition: template
@@ -771,7 +775,7 @@ good_morning:
 #   - Late night (11pm-6am): Very dim warm
 #
 # Kitchen lights & counter switch:
-#   - Skipped when cooking_mode is ON (e.g. kept on while Charlie is at island)
+#   - Skipped when cooking_mode or prep_mode is ON (e.g. kept on while Charlie is at island)
 #   - Otherwise turned OFF, protecting island_bulb while Charlie is at island
 
 eating:
@@ -790,11 +794,14 @@ eating:
         # Very warm for dining ambiance
         color_temp: 2200
 
-    # Skip turning off kitchen lights/switch when cooking_mode is ON;
+    # Skip turning off kitchen lights/switch when cooking_mode or prep_mode is ON;
     # otherwise turn them off while still protecting island if Charlie is at island
     - if:
         - condition: state
           entity_id: input_boolean.cooking_mode
+          state: "off"
+        - condition: state
+          entity_id: input_boolean.prep_mode
           state: "off"
       then:
         - action: light.turn_off
@@ -1236,6 +1243,7 @@ reset_all_modes:
       target:
         entity_id:
           - automation.cooking_mode_changed
+          - automation.prep_mode_changed
           - automation.hobby_mode_changed
           - automation.dad_eating_mode_changed
           - automation.working_mode_changed
@@ -1252,6 +1260,7 @@ reset_all_modes:
       target:
         entity_id:
           - input_boolean.cooking_mode
+          - input_boolean.prep_mode
           - input_boolean.hobby_mode
           - input_boolean.dad_eating_mode
           - input_boolean.working_mode
@@ -1269,6 +1278,7 @@ reset_all_modes:
       target:
         entity_id:
           - automation.cooking_mode_changed
+          - automation.prep_mode_changed
           - automation.hobby_mode_changed
           - automation.dad_eating_mode_changed
           - automation.working_mode_changed

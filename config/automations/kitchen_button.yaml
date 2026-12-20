@@ -30,11 +30,12 @@ actions:
             value_template: '{{ state_attr(''event.smart_button_button'', ''event_type'') == ''multi_press_2'' }}'
         sequence:
           - action: script.kitchen_chill
+      # Long press: Toggle prep mode (warm task lighting + counter switch)
       - conditions:
           - condition: template
             value_template: '{{ state_attr(''event.smart_button_button'', ''event_type'') == ''long_press'' }}'
         sequence:
-          - action: homeassistant.turn_off
+          - action: input_boolean.toggle
             target:
-              entity_id: group.kitchen_all
+              entity_id: input_boolean.prep_mode
 mode: single

@@ -40,6 +40,7 @@ actions:
             target:
               entity_id:
                 - automation.cooking_mode_changed
+                - automation.prep_mode_changed
                 - automation.hobby_mode_changed
                 - automation.dad_eating_mode_changed
                 - automation.bathing_mode_changed
@@ -50,6 +51,7 @@ actions:
             target:
               entity_id:
                 - input_boolean.cooking_mode
+                - input_boolean.prep_mode
                 - input_boolean.hobby_mode
                 - input_boolean.dad_eating_mode
                 - input_boolean.meditation_mode
@@ -61,6 +63,7 @@ actions:
             target:
               entity_id:
                 - automation.cooking_mode_changed
+                - automation.prep_mode_changed
                 - automation.hobby_mode_changed
                 - automation.dad_eating_mode_changed
                 - automation.bathing_mode_changed

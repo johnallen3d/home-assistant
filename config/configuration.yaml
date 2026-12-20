@@ -73,6 +73,9 @@ input_boolean:
   cooking_mode:
     name: "Cooking Mode"
     icon: mdi:chef-hat
+  prep_mode:
+    name: "Prep Mode"
+    icon: mdi:bowl-mix
   hobby_mode:
     name: "Hobby Mode"
     icon: mdi:palette

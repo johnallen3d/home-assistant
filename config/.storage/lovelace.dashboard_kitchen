@@ -160,7 +160,7 @@
                       },
                       {
                         "type": "grid",
-                        "columns": 4,
+                        "columns": 5,
                         "square": false,
                         "cards": [
                           {
@@ -173,6 +173,20 @@
                               "style": "ha-card { min-height: 146px; justify-content: center; }"
                             },
                             "color": "amber",
+                            "tap_action": {
+                              "action": "toggle"
+                            }
+                          },
+                          {
+                            "type": "tile",
+                            "entity": "input_boolean.prep_mode",
+                            "name": "Prep",
+                            "icon": "mdi:bowl-mix",
+                            "vertical": true,
+                            "card_mod": {
+                              "style": "ha-card { min-height: 146px; justify-content: center; }"
+                            },
+                            "color": "orange",
                             "tap_action": {
                               "action": "toggle"
                             }

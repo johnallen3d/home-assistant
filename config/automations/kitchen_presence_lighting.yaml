@@ -40,10 +40,13 @@ actions:
           - condition: state
             entity_id: input_boolean.lights_out_mode
             state: "off"
-          # Skip if cooking mode is on (it owns kitchen lights; a TV-mode
+          # Skip if cooking/prep mode is on (it owns kitchen lights; a TV-mode
           # entry race could otherwise turn them off and clear cooking mode)
           - condition: state
             entity_id: input_boolean.cooking_mode
+            state: "off"
+          - condition: state
+            entity_id: input_boolean.prep_mode
             state: "off"
           # Only proceed if lights are actually off
           - if:
@@ -151,9 +154,12 @@ actions:
           - condition: trigger
             id: presence_off
         sequence:
-          # If cooking_mode is on, don't turn off lights.
+          # If cooking_mode or prep_mode is on, don't turn off lights.
           - condition: state
             entity_id: input_boolean.cooking_mode
+            state: "off"
+          - condition: state
+            entity_id: input_boolean.prep_mode
             state: "off"
           # If eating_mode is on, don't turn off lights
           - condition: state

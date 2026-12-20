@@ -6,7 +6,7 @@
 #          zone is inside kitchen zone (can't leave charlie_meal without
 #          either being in kitchen or leaving kitchen entirely)
 #
-# Note: Skips if cooking_mode is on (cooking takes priority)
+# Note: Skips if cooking_mode or prep_mode is on (cooking takes priority)
 
 id: '1765995078078'
 alias: "Charlie Meal Presence Lighting"
@@ -21,6 +21,9 @@ triggers:
 conditions:
   - condition: state
     entity_id: input_boolean.cooking_mode
+    state: "off"
+  - condition: state
+    entity_id: input_boolean.prep_mode
     state: "off"
 
 actions:

@@ -11,6 +11,7 @@ Workflow: Pull from server → Update from local file → Push back
 Usage:
   mise run automation-update config/automations/bathroom_presence.yaml
   mise run automation-update config/automations/*.yaml
+  mise run automation-update --create config/automations/new_automation.yaml
 """
 
 import os
@@ -72,7 +73,7 @@ def reload_automations():
     print("✅ Reloaded")
 
 
-def update_automation_from_file(local_file):
+def update_automation_from_file(local_file, create=False):
     """Update an automation in the server file using a local split file as source"""
     local_path = Path(local_file)
     if not local_path.exists():
@@ -104,6 +105,11 @@ def update_automation_from_file(local_file):
             found = True
             break
 
+    if not found and create:
+        print(f"➕ Creating: {automation_alias} (id: {automation_id})")
+        server_autos.append(local_auto)
+        found = True
+
     if not found:
         print(f"❌ Automation not found on server: {automation_alias} (id: {automation_id})")
         return False
@@ -123,9 +129,13 @@ def main():
 
     download_automations()
 
+    args = sys.argv[1:]
+    create = "--create" in args
+    files = [a for a in args if a != "--create"]
+
     updated_count = 0
-    for file_path in sys.argv[1:]:
-        if update_automation_from_file(file_path):
+    for file_path in files:
+        if update_automation_from_file(file_path, create):
             updated_count += 1
 
     if updated_count > 0:

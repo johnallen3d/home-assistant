@@ -1,0 +1,176 @@
+# Prep Mode State Handler
+# Reacts to prep_mode boolean changes to control kitchen lighting.
+#
+# Prep mode is a warmer, softer sibling of cooking mode for food prep:
+# - ON: Kitchen lights 80% @ 3000K + counter switch on
+# - OFF: Same presence-aware turn-off as cooking mode
+#
+# Mutually exclusive with cooking_mode. Toggled by kitchen button long press.
+# While ON, kitchen_presence_lighting won't turn off kitchen lights.
+
+id: '1797785339002'
+alias: "Prep Mode Changed"
+description: "Handle prep mode state changes - warm task lighting or check presence for off"
+# Queued so an OFF toggle during a slow counter-switch retry still runs
+mode: queued
+
+# Explicit from: so the helper appearing (reload/startup, from no state)
+# never runs the OFF branch and turns off kitchen lights.
+triggers:
+  - trigger: state
+    entity_id: input_boolean.prep_mode
+    from: "off"
+    to: "on"
+    id: prep_on
+  - trigger: state
+    entity_id: input_boolean.prep_mode
+    from: "on"
+    to: "off"
+    id: prep_off
+
+actions:
+  - choose:
+      # Prep mode turned ON - warm task lighting
+      - conditions:
+          - condition: trigger
+            id: prep_on
+        sequence:
+          # Per mode conflict matrix: prep ON turns off cooking, meditation, bathing, cleaning, babysitter, lights_out
+          # Disable automations first to prevent their OFF handlers from running
+          - action: automation.turn_off
+            target:
+              entity_id:
+                - automation.cooking_mode_changed
+                - automation.bathing_mode_changed
+                - automation.cleaning_mode_changed
+                - automation.babysitter_mode_changed
+          - action: input_boolean.turn_off
+            target:
+              entity_id:
+                - input_boolean.cooking_mode
+                - input_boolean.meditation_mode
+                - input_boolean.bathing_mode
+                - input_boolean.cleaning_mode
+                - input_boolean.babysitter_mode
+                - input_boolean.lights_out_mode
+          - action: automation.turn_on
+            target:
+              entity_id:
+                - automation.cooking_mode_changed
+                - automation.bathing_mode_changed
+                - automation.cleaning_mode_changed
+                - automation.babysitter_mode_changed
+          # The counter switch (battery Matter/Thread) sometimes has a stale
+          # session: its command fails after ~60s with "Peer is no longer
+          # responding" while the bulbs come on. Don't abort; retry the switch.
+          - action: light.turn_on
+            target:
+              entity_id: light.kitchen_lights
+            data:
+              brightness_pct: 80
+              color_temp_kelvin: 3000
+            continue_on_error: true
+          - action: switch.turn_on
+            target:
+              entity_id: switch.kitchen_counter_switch
+            continue_on_error: true
+          - repeat:
+              sequence:
+                - wait_template: "{{ is_state('switch.kitchen_counter_switch', 'on') }}"
+                  timeout:
+                    seconds: 10
+                - if:
+                    - condition: state
+                      entity_id: input_boolean.prep_mode
+                      state: "on"
+                    - condition: not
+                      conditions:
+                        - condition: state
+                          entity_id: switch.kitchen_counter_switch
+                          state: "on"
+                  then:
+                    - action: switch.turn_on
+                      target:
+                        entity_id: switch.kitchen_counter_switch
+                      continue_on_error: true
+              until:
+                - condition: template
+                  value_template: >-
+                    {{ is_state('switch.kitchen_counter_switch', 'on')
+                       or is_state('input_boolean.prep_mode', 'off')
+                       or repeat.index >= 3 }}
+
+      # Prep mode turned OFF - check presence for light control
+      - conditions:
+          - condition: trigger
+            id: prep_off
+        sequence:
+          - choose:
+              # Kitchen presence detected - lights stay on
+              - conditions:
+                  - condition: state
+                    entity_id: binary_sensor.kitchen_presence_kitchen
+                    state: "on"
+                sequence: []
+              # Charlie eating mode active - keep island on, turn off rest
+              - conditions:
+                  - condition: state
+                    entity_id: input_boolean.charlie_eating_mode
+                    state: "on"
+                sequence:
+                  - action: light.turn_off
+                    target:
+                      entity_id:
+                        - light.sink_bulb
+                        - light.hue_lightstrip_plus_1
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.kitchen_counter_switch
+              # Charlie meal zone active - keep island on, turn off rest
+              - conditions:
+                  - condition: state
+                    entity_id: binary_sensor.charlie_meal
+                    state: "on"
+                sequence:
+                  - action: light.turn_off
+                    target:
+                      entity_id:
+                        - light.sink_bulb
+                        - light.hue_lightstrip_plus_1
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.kitchen_counter_switch
+            # No presence detected - wait for presence_delay before turning off
+            # This gives time to walk into detection zone after toggling
+            default:
+              - wait_for_trigger:
+                  - trigger: state
+                    entity_id:
+                      - binary_sensor.kitchen_presence_kitchen
+                      - binary_sensor.charlie_meal
+                    to: "on"
+                timeout:
+                  seconds: "{{ states('input_number.presence_delay') | int(5) }}"
+              # Only turn off if no presence detected during wait
+              - if:
+                  - condition: template
+                    value_template: "{{ wait.trigger is none }}"
+                then:
+                  # Check charlie_eating_mode one more time before turning off island
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.charlie_eating_mode
+                        state: "on"
+                    then:
+                      - action: light.turn_off
+                        target:
+                          entity_id:
+                            - light.sink_bulb
+                            - light.hue_lightstrip_plus_1
+                      - action: switch.turn_off
+                        target:
+                          entity_id: switch.kitchen_counter_switch
+                    else:
+                      - action: homeassistant.turn_off
+                        target:
+                          entity_id: group.kitchen_all
