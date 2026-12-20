@@ -11,6 +11,7 @@
 #
 # Cooking Mode: When input_boolean.cooking_mode is ON, lights are NOT turned off.
 # This protects against the FP2 coverage gap at the oven.
+# Presence-on is also skipped while cooking mode is on.
 # Lights Out Mode: When input_boolean.lights_out_mode is ON, lights stay off.
 
 id: '1765490530767'
@@ -38,6 +39,11 @@ actions:
           # Skip if lights out mode is on (presence should not turn on lights)
           - condition: state
             entity_id: input_boolean.lights_out_mode
+            state: "off"
+          # Skip if cooking mode is on (it owns kitchen lights; a TV-mode
+          # entry race could otherwise turn them off and clear cooking mode)
+          - condition: state
+            entity_id: input_boolean.cooking_mode
             state: "off"
           # Only proceed if lights are actually off
           - if:
