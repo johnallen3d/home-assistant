@@ -108,6 +108,7 @@ toggle_meditation:
                 entity_id:
                   - automation.cooking_mode_changed
                   - automation.prep_mode_changed
+                  - automation.kitchen_chill_mode_changed
                   - automation.hobby_mode_changed
                   - automation.dad_eating_mode_changed
                   - automation.working_mode_changed
@@ -120,6 +121,7 @@ toggle_meditation:
                 entity_id:
                   - input_boolean.cooking_mode
                   - input_boolean.prep_mode
+                  - input_boolean.kitchen_chill_mode
                   - input_boolean.hobby_mode
                   - input_boolean.dad_eating_mode
                   - input_boolean.working_mode
@@ -132,6 +134,7 @@ toggle_meditation:
                 entity_id:
                   - automation.cooking_mode_changed
                   - automation.prep_mode_changed
+                  - automation.kitchen_chill_mode_changed
                   - automation.hobby_mode_changed
                   - automation.dad_eating_mode_changed
                   - automation.working_mode_changed
@@ -484,6 +487,7 @@ tv_time:
         # Cooking/prep mode - protect all kitchen lights when cooking or prepping
         cooking_mode_active: "{{ is_state('input_boolean.cooking_mode', 'on') }}"
         prep_mode_active: "{{ is_state('input_boolean.prep_mode', 'on') }}"
+        kitchen_chill_mode_active: "{{ is_state('input_boolean.kitchen_chill_mode', 'on') }}"
         # Eating mode - protect all kitchen lights when eating_mode is on
         eating_mode_active: "{{ is_state('input_boolean.charlie_eating_mode', 'on') }}"
         # Dad eating mode - protect living room lights when dad_eating_mode is on
@@ -493,7 +497,7 @@ tv_time:
         # Skip kitchen modifications if cooking/prep/eating mode is active.
         # Presence itself does not block TV ambient behavior; kitchen presence
         # automation also applies this same contract while tv_mode is on.
-        kitchen_protected: "{{ cooking_mode_active or prep_mode_active or eating_mode_active }}"
+        kitchen_protected: "{{ cooking_mode_active or prep_mode_active or kitchen_chill_mode_active or eating_mode_active }}"
 
     # Babysitter mode: skip all light changes (sitter needs stable lights)
     - condition: template
@@ -802,6 +806,9 @@ eating:
           state: "off"
         - condition: state
           entity_id: input_boolean.prep_mode
+          state: "off"
+        - condition: state
+          entity_id: input_boolean.kitchen_chill_mode
           state: "off"
       then:
         - action: light.turn_off
@@ -1244,6 +1251,7 @@ reset_all_modes:
         entity_id:
           - automation.cooking_mode_changed
           - automation.prep_mode_changed
+          - automation.kitchen_chill_mode_changed
           - automation.hobby_mode_changed
           - automation.dad_eating_mode_changed
           - automation.working_mode_changed
@@ -1261,6 +1269,7 @@ reset_all_modes:
         entity_id:
           - input_boolean.cooking_mode
           - input_boolean.prep_mode
+          - input_boolean.kitchen_chill_mode
           - input_boolean.hobby_mode
           - input_boolean.dad_eating_mode
           - input_boolean.working_mode
@@ -1279,6 +1288,7 @@ reset_all_modes:
         entity_id:
           - automation.cooking_mode_changed
           - automation.prep_mode_changed
+          - automation.kitchen_chill_mode_changed
           - automation.hobby_mode_changed
           - automation.dad_eating_mode_changed
           - automation.working_mode_changed

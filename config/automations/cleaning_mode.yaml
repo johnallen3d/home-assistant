@@ -43,6 +43,7 @@ actions:
                 - automation.hobby_mode_changed
                 - automation.cooking_mode_changed
                 - automation.prep_mode_changed
+                - automation.kitchen_chill_mode_changed
                 - automation.charlie_eating_mode_changed
                 - automation.dad_eating_mode_changed
                 - automation.working_mode_changed
@@ -58,6 +59,7 @@ actions:
               entity_id:
                 - input_boolean.cooking_mode
                 - input_boolean.prep_mode
+                - input_boolean.kitchen_chill_mode
                 - input_boolean.hobby_mode
                 - input_boolean.charlie_eating_mode
                 - input_boolean.dad_eating_mode
@@ -134,6 +136,7 @@ actions:
                 - automation.hobby_mode_changed
                 - automation.cooking_mode_changed
                 - automation.prep_mode_changed
+                - automation.kitchen_chill_mode_changed
                 - automation.charlie_eating_mode_changed
                 - automation.dad_eating_mode_changed
                 - automation.working_mode_changed

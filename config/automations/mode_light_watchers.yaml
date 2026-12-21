@@ -61,12 +61,16 @@ actions:
               - condition: state
                 entity_id: input_boolean.prep_mode
                 state: "on"
+              - condition: state
+                entity_id: input_boolean.kitchen_chill_mode
+                state: "on"
         sequence:
           - action: input_boolean.turn_off
             target:
               entity_id:
                 - input_boolean.cooking_mode
                 - input_boolean.prep_mode
+                - input_boolean.kitchen_chill_mode
       - conditions:
           - condition: trigger
             id: living_room_off

@@ -25,6 +25,9 @@ conditions:
   - condition: state
     entity_id: input_boolean.prep_mode
     state: "off"
+  - condition: state
+    entity_id: input_boolean.kitchen_chill_mode
+    state: "off"
 
 actions:
   - action: script.lights

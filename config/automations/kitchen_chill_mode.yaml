@@ -1,0 +1,141 @@
+# Kitchen Chill Mode State Handler
+# Reacts to kitchen_chill_mode boolean changes to control kitchen lighting.
+#
+# Kitchen chill is the dimmest kitchen button mode:
+# - ON: script.kitchen_chill (warm ambient, counter switch off)
+# - OFF: Same presence-aware turn-off as cooking and prep mode
+#
+# Mutually exclusive with cooking_mode and prep_mode. Toggled by kitchen
+# button long press. While ON, kitchen_presence_lighting won't change
+# kitchen lights.
+
+id: '1797872000001'
+alias: "Kitchen Chill Mode Changed"
+description: "Handle kitchen chill mode state changes - chill lighting or check presence for off"
+mode: queued
+
+# Explicit from: so the helper appearing (reload/startup, from no state)
+# never runs the OFF branch and turns off kitchen lights.
+triggers:
+  - trigger: state
+    entity_id: input_boolean.kitchen_chill_mode
+    from: "off"
+    to: "on"
+    id: chill_on
+  - trigger: state
+    entity_id: input_boolean.kitchen_chill_mode
+    from: "on"
+    to: "off"
+    id: chill_off
+
+actions:
+  - choose:
+      # Kitchen chill mode turned ON - chill ambient lighting
+      - conditions:
+          - condition: trigger
+            id: chill_on
+        sequence:
+          # Per mode conflict matrix: chill ON turns off cooking, prep, meditation, bathing, cleaning, babysitter, lights_out
+          # Disable automations first to prevent their OFF handlers from running
+          - action: automation.turn_off
+            target:
+              entity_id:
+                - automation.cooking_mode_changed
+                - automation.prep_mode_changed
+                - automation.bathing_mode_changed
+                - automation.cleaning_mode_changed
+                - automation.babysitter_mode_changed
+          - action: input_boolean.turn_off
+            target:
+              entity_id:
+                - input_boolean.cooking_mode
+                - input_boolean.prep_mode
+                - input_boolean.meditation_mode
+                - input_boolean.bathing_mode
+                - input_boolean.cleaning_mode
+                - input_boolean.babysitter_mode
+                - input_boolean.lights_out_mode
+          - action: automation.turn_on
+            target:
+              entity_id:
+                - automation.cooking_mode_changed
+                - automation.prep_mode_changed
+                - automation.bathing_mode_changed
+                - automation.cleaning_mode_changed
+                - automation.babysitter_mode_changed
+          - action: script.kitchen_chill
+
+      # Kitchen chill mode turned OFF - check presence for light control
+      - conditions:
+          - condition: trigger
+            id: chill_off
+        sequence:
+          - choose:
+              # Kitchen presence detected - lights stay on
+              - conditions:
+                  - condition: state
+                    entity_id: binary_sensor.kitchen_presence_kitchen
+                    state: "on"
+                sequence: []
+              # Charlie eating mode active - keep island on, turn off rest
+              - conditions:
+                  - condition: state
+                    entity_id: input_boolean.charlie_eating_mode
+                    state: "on"
+                sequence:
+                  - action: light.turn_off
+                    target:
+                      entity_id:
+                        - light.sink_bulb
+                        - light.hue_lightstrip_plus_1
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.kitchen_counter_switch
+              # Charlie meal zone active - keep island on, turn off rest
+              - conditions:
+                  - condition: state
+                    entity_id: binary_sensor.charlie_meal
+                    state: "on"
+                sequence:
+                  - action: light.turn_off
+                    target:
+                      entity_id:
+                        - light.sink_bulb
+                        - light.hue_lightstrip_plus_1
+                  - action: switch.turn_off
+                    target:
+                      entity_id: switch.kitchen_counter_switch
+            # No presence detected - wait for presence_delay before turning off
+            # This gives time to walk into detection zone after toggling
+            default:
+              - wait_for_trigger:
+                  - trigger: state
+                    entity_id:
+                      - binary_sensor.kitchen_presence_kitchen
+                      - binary_sensor.charlie_meal
+                    to: "on"
+                timeout:
+                  seconds: "{{ states('input_number.presence_delay') | int(5) }}"
+              # Only turn off if no presence detected during wait
+              - if:
+                  - condition: template
+                    value_template: "{{ wait.trigger is none }}"
+                then:
+                  # Check charlie_eating_mode one more time before turning off island
+                  - if:
+                      - condition: state
+                        entity_id: input_boolean.charlie_eating_mode
+                        state: "on"
+                    then:
+                      - action: light.turn_off
+                        target:
+                          entity_id:
+                            - light.sink_bulb
+                            - light.hue_lightstrip_plus_1
+                      - action: switch.turn_off
+                        target:
+                          entity_id: switch.kitchen_counter_switch
+                    else:
+                      - action: homeassistant.turn_off
+                        target:
+                          entity_id: group.kitchen_all

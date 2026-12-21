@@ -48,6 +48,9 @@ actions:
           - condition: state
             entity_id: input_boolean.prep_mode
             state: "off"
+          - condition: state
+            entity_id: input_boolean.kitchen_chill_mode
+            state: "off"
           # Only proceed if lights are actually off
           - if:
               - condition: state
@@ -160,6 +163,9 @@ actions:
             state: "off"
           - condition: state
             entity_id: input_boolean.prep_mode
+            state: "off"
+          - condition: state
+            entity_id: input_boolean.kitchen_chill_mode
             state: "off"
           # If eating_mode is on, don't turn off lights
           - condition: state

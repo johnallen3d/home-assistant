@@ -5,7 +5,7 @@
 # - ON: Kitchen lights 80% @ 3000K, counter switch off (bright, not dimmable)
 # - OFF: Same presence-aware turn-off as cooking mode
 #
-# Mutually exclusive with cooking_mode. Toggled by kitchen button double press.
+# Mutually exclusive with cooking_mode and kitchen_chill_mode. Toggled by kitchen button double press.
 # While ON, kitchen_presence_lighting won't turn off kitchen lights.
 
 id: '1797785339002'
@@ -35,12 +35,13 @@ actions:
           - condition: trigger
             id: prep_on
         sequence:
-          # Per mode conflict matrix: prep ON turns off cooking, meditation, bathing, cleaning, babysitter, lights_out
+          # Per mode conflict matrix: prep ON turns off cooking, kitchen chill, meditation, bathing, cleaning, babysitter, lights_out
           # Disable automations first to prevent their OFF handlers from running
           - action: automation.turn_off
             target:
               entity_id:
                 - automation.cooking_mode_changed
+                - automation.kitchen_chill_mode_changed
                 - automation.bathing_mode_changed
                 - automation.cleaning_mode_changed
                 - automation.babysitter_mode_changed
@@ -48,6 +49,7 @@ actions:
             target:
               entity_id:
                 - input_boolean.cooking_mode
+                - input_boolean.kitchen_chill_mode
                 - input_boolean.meditation_mode
                 - input_boolean.bathing_mode
                 - input_boolean.cleaning_mode
@@ -57,6 +59,7 @@ actions:
             target:
               entity_id:
                 - automation.cooking_mode_changed
+                - automation.kitchen_chill_mode_changed
                 - automation.bathing_mode_changed
                 - automation.cleaning_mode_changed
                 - automation.babysitter_mode_changed

@@ -37,12 +37,13 @@ actions:
           - condition: trigger
             id: cooking_on
         sequence:
-          # Per mode conflict matrix: cooking ON turns off prep, meditation, bathing, cleaning, babysitter, lights_out
+          # Per mode conflict matrix: cooking ON turns off prep, kitchen chill, meditation, bathing, cleaning, babysitter, lights_out
           # Disable automations first to prevent their OFF handlers from running
           - action: automation.turn_off
             target:
               entity_id:
                 - automation.prep_mode_changed
+                - automation.kitchen_chill_mode_changed
                 - automation.bathing_mode_changed
                 - automation.cleaning_mode_changed
                 - automation.babysitter_mode_changed
@@ -50,6 +51,7 @@ actions:
             target:
               entity_id:
                 - input_boolean.prep_mode
+                - input_boolean.kitchen_chill_mode
                 - input_boolean.meditation_mode
                 - input_boolean.bathing_mode
                 - input_boolean.cleaning_mode
@@ -59,6 +61,7 @@ actions:
             target:
               entity_id:
                 - automation.prep_mode_changed
+                - automation.kitchen_chill_mode_changed
                 - automation.bathing_mode_changed
                 - automation.cleaning_mode_changed
                 - automation.babysitter_mode_changed

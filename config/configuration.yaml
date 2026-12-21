@@ -76,6 +76,9 @@ input_boolean:
   prep_mode:
     name: "Prep Mode"
     icon: mdi:bowl-mix
+  kitchen_chill_mode:
+    name: "Kitchen Chill Mode"
+    icon: mdi:sofa
   hobby_mode:
     name: "Hobby Mode"
     icon: mdi:palette
