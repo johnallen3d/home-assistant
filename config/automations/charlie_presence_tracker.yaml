@@ -8,8 +8,15 @@
 # does not join Wi-Fi away from home, the HA Companion App tracker
 # (device_tracker.talker) stays stuck at "home" when Charlie leaves.
 #
-# Away waits 45 minutes on Wi-Fi disconnect to ride out iPad sleep on battery
-# and brief router blips. Any change of talker_wifi to home counts as arrival.
+# Away fires after 5 minutes of talker_wifi not_home. The Talker stays on
+# Wi-Fi while asleep (20+ hour connected stretches), so the only spurious
+# not_home blips seen are ~2.5 minutes long and come right after the nightly
+# ~2 AM eero integration "unavailable" hiccup; the fast trigger ignores
+# transitions out of unavailable/unknown for that reason. A 45-minute
+# not_home trigger with no from-filter remains as a fallback for a departure
+# that coincides with such a hiccup. Eero's cloud itself takes a few minutes
+# to mark the client disconnected, so expect ~10 minutes end to end.
+# Any change of talker_wifi to home counts as arrival.
 #
 # The eero integration only creates client trackers at startup, so if HA
 # starts while Eero has no record of the Talker (it drops the record while
@@ -37,6 +44,15 @@ triggers:
       - unknown
       - unavailable
     id: arrived
+  - trigger: state
+    entity_id: device_tracker.talker_wifi
+    to: "not_home"
+    not_from:
+      - unknown
+      - unavailable
+    for:
+      minutes: 5
+    id: departed
   - trigger: state
     entity_id: device_tracker.talker_wifi
     to: "not_home"
