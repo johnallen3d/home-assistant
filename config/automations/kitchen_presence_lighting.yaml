@@ -13,6 +13,8 @@
 # This protects against the FP2 coverage gap at the oven.
 # Presence-on is also skipped while cooking mode is on.
 # Lights Out Mode: When input_boolean.lights_out_mode is ON, lights stay off.
+# TV Mode: Dim ambient only once the sun is low (elevation <= 5). In daytime,
+# entry uses normal kitchen lighting; these lights don't glare on the TV.
 
 id: '1765490530767'
 alias: "Kitchen Presence Lighting"
@@ -58,17 +60,18 @@ actions:
                 state: "off"
             then:
               - choose:
-                  # TV mode: keep kitchen in TV ambient contract.
+                  # TV mode after dark: keep kitchen in TV ambient contract.
+                  # Daytime falls through to normal lighting below.
                   - conditions:
                       - condition: state
                         entity_id: input_boolean.tv_mode
                         state: "on"
+                      - condition: template
+                        value_template: >-
+                          {{ state_attr('sun.sun', 'elevation') | float(0) <= 5 }}
                     sequence:
                       - variables:
-                          sun_elevation: >-
-                            {{ state_attr('sun.sun', 'elevation') | float(0) }}
                           hour: "{{ now().hour }}"
-                          is_daytime: "{{ sun_elevation > 5 }}"
                           is_late_night: "{{ hour >= 23 or hour < 6 }}"
                           ambient_color: [255, 180, 107]
                           charlie_meal_active: >-
@@ -77,22 +80,6 @@ actions:
                         target:
                           entity_id: switch.kitchen_counter_switch
                       - choose:
-                          # Daytime: no ambient needed.
-                          - conditions: "{{ is_daytime }}"
-                            sequence:
-                              - action: light.turn_off
-                                target:
-                                  entity_id:
-                                    - light.sink_bulb
-                                    - light.hue_lightstrip_plus_1
-                              - if:
-                                  - condition: template
-                                    value_template: >-
-                                      {{ not charlie_meal_active }}
-                                then:
-                                  - action: light.turn_off
-                                    target:
-                                      entity_id: light.island_bulb
                           # Late night: very dim strip only.
                           - conditions: "{{ is_late_night }}"
                             sequence:
